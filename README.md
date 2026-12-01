@@ -1,569 +1,97 @@
-# Remote MySQL + PHP Web Application on Ubuntu VMs (Azure)
+# Linux Web and Database Lab on Azure
 
-## Architecture
+Deploy a read-only university student directory on two Ubuntu VMs. Apache serves the PHP page on the web VM. PHP queries MySQL over the Azure virtual network using the database VM's private IP.
 
-```text
-Web VM (Apache + PHP)
-        |
-        |
-        |---- Connects to ----> MySQL DB VM
-                                 (10.0.2.4)
-```
+| VM | Software | Example private IP | Public IP |
+| --- | --- | --- | --- |
+| Web | Apache and PHP | `10.0.1.4` | Yes |
+| Database | MySQL | `10.0.2.4` | None |
 
----
+Use Ubuntu 24.04 LTS, two subnets in the same VNet, and static private IP assignments on the Azure network interfaces. Replace the example addresses throughout. Use Azure Bastion or SSH through the web VM to manage the database VM. The database VM also needs outbound access to install Ubuntu packages.
 
-# 1. Prerequisites
+## 1. Configure Azure networking
 
-## Azure Resources
+| Destination | Source | TCP port | Action | Example NSG priority |
+| --- | --- | --- | --- | --- |
+| Web VM | Your public IP (/32) | 22, 80 | Allow | 100–110 |
+| Database VM | Web VM private IP (/32) | 3306 | Allow | 100 |
+| Database VM | Any | 3306 | Deny | 110 |
+| Database VM | Bastion subnet or web VM private IP (/32) | 22 | Allow | 120 |
+| Database VM | Any | 22 | Deny | 130 |
 
-* 2 Ubuntu Linux VMs
-* Same VNET/Subnet
-* NSG Rules configured
-* Public IP for Web VM
-* Private IP for DB VM
+The explicit database NSG deny rules override Azure's default inbound VNet allow rule for MySQL and SSH connections from other addresses. Check effective rules if NSGs apply at both subnet and NIC level.
 
-Example:
-
-| VM        | Role         | IP        |
-| --------- | ------------ | --------- |
-| webserver | Apache + PHP | Public IP |
-| dbserver  | MySQL Server | 10.0.2.4  |
-
----
-
-# 2. Configure Database VM
-
-SSH into DB VM:
+For SSH via the web VM from your workstation:
 
 ```bash
-ssh azureuser@DB_PUBLIC_IP
+ssh -J azureuser@WEB_PUBLIC_IP azureuser@10.0.2.4
 ```
 
----
-
-# 3. Install MySQL Server
+## 2. Set up MySQL on the database VM
 
 ```bash
-sudo apt update -y
-
-sudo apt install mysql-server -y
+sudo apt update
+sudo apt install -y git mysql-server
+git clone https://github.com/atulkamble/linux-web-db-project.git
+cd linux-web-db-project
+sudo systemctl enable --now mysql
+sudo mysql < database/setup.sql
 ```
 
-Check service:
-
-```bash
-sudo systemctl status mysql
-```
-
-Start if needed:
-
-```bash
-sudo systemctl start mysql
-
-sudo systemctl enable mysql
-```
-
----
-
-# 4. Configure MySQL Remote Access
-
-Edit MySQL config:
-
-```bash
-sudo nano /etc/mysql/mysql.conf.d/mysqld.cnf
-```
-
-Find:
-
-```text
-bind-address = 127.0.0.1
-```
-
-Replace with:
-
-```text
-bind-address = 0.0.0.0
-```
-
-Save:
-
-```text
-CTRL + O
-ENTER
-CTRL + X
-```
-
-Restart MySQL:
+Edit `/etc/mysql/mysql.conf.d/mysqld.cnf` and set `bind-address = 10.0.2.4` in the `[mysqld]` section. Restart MySQL and confirm it listens on the VM's private IP:
 
 ```bash
 sudo systemctl restart mysql
-```
-
----
-
-# 5. Verify MySQL Listening
-
-```bash
-sudo ss -tulpn | grep 3306
-```
-
-Expected:
-
-```text
-0.0.0.0:3306
-```
-
----
-
-# 6. Create Database
-
-Login MySQL:
-
-```bash
+sudo ss -ltn 'sport = :3306'
 sudo mysql
 ```
 
-Create database:
+Run the following in the MySQL shell. Replace the IP with the web VM's private IP and choose a unique lab password.
 
 ```sql
-CREATE DATABASE university;
+CREATE USER 'student_reader'@'10.0.1.4' IDENTIFIED BY 'REPLACE_WITH_YOUR_LAB_PASSWORD';
+GRANT SELECT ON university.student TO 'student_reader'@'10.0.1.4';
+SELECT student_id, first_name, last_name FROM university.student ORDER BY student_id;
+EXIT;
 ```
 
-Use database:
+On a VM set up using the earlier instructions, switch the app to the new account and then remove the old wildcard account if it was created for this lab:
 
 ```sql
-USE university;
+DROP USER IF EXISTS 'studentuser'@'%';
 ```
 
----
-
-# 7. Create Student Table
-
-```sql
-CREATE TABLE student (
-    student_id INT PRIMARY KEY AUTO_INCREMENT,
-    first_name VARCHAR(50),
-    last_name VARCHAR(50),
-    age INT,
-    gender VARCHAR(10),
-    department VARCHAR(50),
-    email VARCHAR(100),
-    phone VARCHAR(15),
-    city VARCHAR(50),
-    admission_date DATE
-);
-```
-
----
-
-# 8. Insert Sample Data
-
-```sql
-INSERT INTO student
-(first_name,last_name,age,gender,department,email,phone,city,admission_date)
-VALUES
-('Atul','Kamble',24,'Male','Computer Science','atul@example.com','9876543210','Pune','2026-05-21'),
-
-('Ravi','Sharma',22,'Male','Mechanical','ravi@example.com','9876501234','Mumbai','2026-05-20'),
-
-('Sneha','Patil',23,'Female','Electronics','sneha@example.com','9876512345','Nagpur','2026-05-19');
-```
-
-Verify:
-
-```sql
-SELECT * FROM student;
-```
-
----
-
-# 9. Create Remote MySQL User
-
-```sql
-CREATE USER 'studentuser'@'%' IDENTIFIED BY 'StrongPassword123';
-
-GRANT ALL PRIVILEGES ON university.* TO 'studentuser'@'%';
-
-FLUSH PRIVILEGES;
-```
-
-Verify users:
-
-```sql
-SELECT user,host FROM mysql.user;
-```
-
-Exit:
-
-```sql
-exit
-```
-
----
-
-# 10. Azure NSG Rule for DB VM
-
-Go to:
-
-Azure Portal → DB VM → Networking
-
-Add Inbound Rule:
-
-| Setting          | Value          |
-| ---------------- | -------------- |
-| Source           | VirtualNetwork |
-| Destination Port | 3306           |
-| Protocol         | TCP            |
-| Action           | Allow          |
-| Priority         | 100            |
-
----
-
-# 11. Configure Web VM
-
-SSH into Web VM:
+## 3. Deploy the PHP page on the web VM
 
 ```bash
-ssh azureuser@WEB_PUBLIC_IP
+sudo apt update
+sudo apt install -y git apache2 libapache2-mod-php php-mysql mysql-client
+git clone https://github.com/atulkamble/linux-web-db-project.git
+cd linux-web-db-project
+mysql --host=10.0.2.4 --user=student_reader --password university \
+  --execute='SELECT COUNT(*) AS students FROM student;'
 ```
 
----
-
-# 12. Install Apache + PHP
+Use the password from step 2 when prompted. Install the configuration outside Apache's document root and edit it with the same password and database private IP. If your password contains an apostrophe or a backslash, escape it in the PHP single-quoted string.
 
 ```bash
-sudo apt update -y
-
-sudo apt install apache2 php libapache2-mod-php php-mysql mysql-client -y
+sudo install -o root -g www-data -m 0640 web/db-config.example.php /etc/university-db.php
+sudoedit /etc/university-db.php
+sudo php -l /etc/university-db.php
+sudo install -m 0644 web/index.php /var/www/html/index.php
+sudo systemctl enable --now apache2
+curl -fsS http://localhost/index.php
 ```
 
-Start Apache:
+Open `http://WEB_PUBLIC_IP/index.php` to view the three sample records. If you previously followed the old lab, remove its credential-bearing `/var/www/html/db.php` after confirming the new page works. Use sample records for this HTTP lab.
 
-```bash
-sudo systemctl start apache2
+## 4. Troubleshoot
 
-sudo systemctl enable apache2
-```
+| Symptom | Check |
+| --- | --- |
+| MySQL connection times out | Check the private IPs, MySQL listener, and effective NSG rules on TCP 3306. |
+| MySQL denies access | Check the account's host against the web VM's private IP and verify the password. |
+| Page returns HTTP 503 | Run the MySQL client test from the web VM and inspect `sudo tail /var/log/apache2/error.log`. |
+| Apache welcome page appears | Open `/index.php` directly. |
 
----
-
-# 13. Test MySQL Connectivity
-
-From Web VM:
-
-```bash
-nc -zv 10.0.2.4 3306
-```
-
-Expected:
-
-```text
-Connection to 10.0.2.4 3306 port [tcp/mysql] succeeded!
-```
-
----
-
-# 14. Test MySQL Login
-
-```bash
-mysql -h 10.0.2.4 -u studentuser -p
-```
-
-Password:
-
-```text
-StrongPassword123
-```
-
-Run:
-
-```sql
-USE university;
-
-SELECT * FROM student;
-```
-
-Exit:
-
-```sql
-exit
-```
-
----
-
-# 15. Create PHP Database Connection
-
-Go to web directory:
-
-```bash
-cd /var/www/html
-```
-
-Create db.php:
-
-```bash
-sudo nano db.php
-```
-
-Add:
-
-```php
-<?php
-
-$host = "10.0.2.4";
-$user = "studentuser";
-$password = "StrongPassword123";
-$database = "university";
-
-$conn = new mysqli($host, $user, $password, $database);
-
-if ($conn->connect_error) {
-    die("Connection Failed: " . $conn->connect_error);
-}
-
-?>
-```
-
----
-
-# 16. Create Web Application
-
-Create index.php:
-
-```bash
-sudo nano index.php
-```
-
-Add:
-
-```php
-<?php
-include 'db.php';
-
-$sql = "SELECT * FROM student";
-$result = $conn->query($sql);
-?>
-
-<!DOCTYPE html>
-<html>
-<head>
-
-<title>University Student Database</title>
-
-<style>
-
-body{
-    font-family: Arial;
-    background:#f4f4f4;
-    padding:40px;
-}
-
-h1{
-    text-align:center;
-    color:#333;
-}
-
-table{
-    width:100%;
-    border-collapse:collapse;
-    background:white;
-}
-
-th, td{
-    padding:12px;
-    border:1px solid #ddd;
-    text-align:center;
-}
-
-th{
-    background:#007bff;
-    color:white;
-}
-
-tr:nth-child(even){
-    background:#f2f2f2;
-}
-
-</style>
-
-</head>
-
-<body>
-
-<h1>University Student Details</h1>
-
-<table>
-
-<tr>
-    <th>ID</th>
-    <th>First Name</th>
-    <th>Last Name</th>
-    <th>Age</th>
-    <th>Gender</th>
-    <th>Department</th>
-    <th>Email</th>
-    <th>Phone</th>
-    <th>City</th>
-    <th>Admission Date</th>
-</tr>
-
-<?php
-
-if ($result->num_rows > 0) {
-
-    while($row = $result->fetch_assoc()) {
-
-        echo "<tr>
-                <td>".$row["student_id"]."</td>
-                <td>".$row["first_name"]."</td>
-                <td>".$row["last_name"]."</td>
-                <td>".$row["age"]."</td>
-                <td>".$row["gender"]."</td>
-                <td>".$row["department"]."</td>
-                <td>".$row["email"]."</td>
-                <td>".$row["phone"]."</td>
-                <td>".$row["city"]."</td>
-                <td>".$row["admission_date"]."</td>
-              </tr>";
-    }
-
-} else {
-
-    echo "<tr><td colspan='10'>No Records Found</td></tr>";
-
-}
-
-?>
-
-</table>
-
-</body>
-</html>
-```
-
----
-
-# 17. Restart Apache
-
-```bash
-sudo systemctl restart apache2
-```
-
----
-
-# 18. Open Website
-
-```text
-http://WEB_VM_PUBLIC_IP/
-```
-
-Example:
-
-```text
-http://20.xx.xx.xx/
-```
-
----
-
-# 19. Verify Apache
-
-```bash
-sudo systemctl status apache2
-```
-
----
-
-# 20. Verify MySQL
-
-```bash
-sudo systemctl status mysql
-```
-
----
-
-# 21. Delete Student Entry
-
-Login MySQL:
-
-```bash
-sudo mysql
-```
-
-Use DB:
-
-```sql
-USE university;
-```
-
-View records:
-
-```sql
-SELECT * FROM student;
-```
-
-Delete example:
-
-```sql
-DELETE FROM student
-WHERE student_id = 2;
-```
-
-Verify:
-
-```sql
-SELECT * FROM student;
-```
-
-Exit:
-
-```sql
-exit
-```
-
----
-
-# 22. Troubleshooting
-
-## Check Apache Logs
-
-```bash
-sudo tail -f /var/log/apache2/error.log
-```
-
----
-
-## Check MySQL Port
-
-```bash
-sudo ss -tulpn | grep 3306
-```
-
----
-
-## Check Connectivity
-
-```bash
-nc -zv 10.0.2.4 3306
-```
-
----
-
-## Check Apache Status
-
-```bash
-sudo systemctl status apache2
-```
-
----
-
-## Check MySQL Status
-
-```bash
-sudo systemctl status mysql
-```
-
----
-
-# Final Output
-
-The PHP webpage dynamically fetches student records from remote MySQL Database VM and displays them through Apache Web Server on Ubuntu.
+The schema and sample data are in [database/setup.sql](database/setup.sql). To practice deleting a sample row, connect on the database VM with `sudo mysql` and run `DELETE FROM university.student WHERE student_id = 2;` before refreshing the page.
