@@ -31,7 +31,7 @@ Use one AWS Region throughout. The examples use Mumbai. EC2, storage, public IPv
 | Application | PHP |
 | Database | MySQL |
 | Database name | university |
-| Table name | student |
+| Table name | students |
 
 ## 1. Create the VPC and two subnets
 
@@ -138,8 +138,8 @@ Run in MySQL. Replace YOUR_LAB_PASSWORD with your own strong password.
 
 ```sql
 CREATE USER 'student_app'@'10.0.1.10' IDENTIFIED BY 'YOUR_LAB_PASSWORD';
-GRANT SELECT, INSERT, UPDATE, DELETE ON university.student TO 'student_app'@'10.0.1.10';
-SELECT * FROM university.student;
+GRANT SELECT, INSERT, UPDATE, DELETE ON university.students TO 'student_app'@'10.0.1.10';
+SELECT * FROM university.students;
 EXIT;
 ```
 
@@ -182,7 +182,7 @@ mysql -h 10.0.2.10 -u student_app -p university
 Enter your password and run:
 
 ```sql
-SELECT * FROM student;
+SELECT * FROM students;
 EXIT;
 ```
 
@@ -211,17 +211,17 @@ mysql -h 10.0.2.10 -u student_app -p university
 Run in MySQL:
 
 ```sql
-INSERT INTO student (first_name,last_name,age,gender,department,email,phone,city,admission_date)
+INSERT INTO students (first_name,last_name,age,gender,department,email,phone,city,admission_date)
 VALUES ('Demo','Student',22,'Male','IT','demo@example.com','9876500002','Pune','2026-12-16');
 
 SET @id = LAST_INSERT_ID();
-SELECT * FROM student WHERE student_id = @id;
+SELECT * FROM students WHERE student_id = @id;
 
-UPDATE student SET city = 'Mumbai' WHERE student_id = @id;
-SELECT city FROM student WHERE student_id = @id;
+UPDATE students SET city = 'Mumbai' WHERE student_id = @id;
+SELECT city FROM students WHERE student_id = @id;
 
-DELETE FROM student WHERE student_id = @id;
-SELECT COUNT(*) FROM student WHERE student_id = @id;
+DELETE FROM students WHERE student_id = @id;
+SELECT COUNT(*) FROM students WHERE student_id = @id;
 EXIT;
 ```
 
