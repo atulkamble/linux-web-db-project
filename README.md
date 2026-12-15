@@ -5,7 +5,7 @@ Deploy Apache and PHP in a **public subnet** and MySQL in a **separate private s
 ```mermaid
 flowchart TD
     PC["Laptop · localhost:8080"] -->|SSH tunnel · 22| IGW[Internet gateway]
-    subgraph VPC["student-vpc · 10.0.0.0/16"]
+    subgraph VPC["project-vpc · 10.0.0.0/16"]
         subgraph Public["public-subnet · 10.0.1.0/24"]
             WEB["Web server · 10.0.1.10"]
             NAT[Public NAT gateway]
@@ -39,13 +39,13 @@ Use one AWS Region throughout. The examples use Mumbai. EC2, storage, public IPv
 
 | Resource | IPv4 CIDR | Full address range | Purpose |
 |---|---|---|---|
-| student-vpc | `10.0.0.0/16` | 10.0.0.0 – 10.0.255.255 | Both subnets |
+| project-vpc | `10.0.0.0/16` | 10.0.0.0 – 10.0.255.255 | Both subnets |
 | public-subnet | `10.0.1.0/24` | 10.0.1.0 – 10.0.1.255 | Web server and NAT gateway |
 | private-subnet | `10.0.2.0/24` | 10.0.2.0 – 10.0.2.255 | Database server |
 
 1. Open **VPC → Your VPCs → Create VPC → VPC only**. Enter the VPC name and CIDR above. Keep default tenancy, select no IPv6 and create the VPC.
-2. Select **student-vpc → Actions → Edit VPC settings**. Enable DNS resolution and DNS hostnames. Save.
-3. Open **Subnets → Create subnet**. Select **student-vpc**. Enter the public subnet name and CIDR from the chart.
+2. Select **project-vpc → Actions → Edit VPC settings**. Enable DNS resolution and DNS hostnames. Save.
+3. Open **Subnets → Create subnet**. Select **project-vpc**. Enter the public subnet name and CIDR from the chart.
 4. Click **Add new subnet**. Enter the private subnet name and CIDR. Choose the same Availability Zone for both, for example `ap-south-1a`. Click **Create subnet**.
 
 ## 2. Create gateways and route tables
@@ -61,8 +61,8 @@ Use one AWS Region throughout. The examples use Mumbai. EC2, storage, public IPv
 
 The web server reaches MySQL through the local route. The database server uses NAT to download packages.
 
-1. **Internet gateways → Create internet gateway**. Name it `student-igw`. Choose **Actions → Attach to VPC → student-vpc** and attach.
-2. **Route tables → Create route table**. Create `public-rt` in `student-vpc`. Select it and open **Routes → Edit routes → Add route**. Add the public default route from the chart and save.
+1. **Internet gateways → Create internet gateway**. Name it `student-igw`. Choose **Actions → Attach to VPC → project-vpc** and attach.
+2. **Route tables → Create route table**. Create `public-rt` in `project-vpc`. Select it and open **Routes → Edit routes → Add route**. Add the public default route from the chart and save.
 3. Open **Subnet associations → Edit subnet associations**. Select only `public-subnet` and save.
 4. **NAT gateways → Create NAT gateway**. Enter `student-nat`, choose **Zonal**, **public-subnet** and **Public** connectivity. Choose **Allocate Elastic IP**, create the gateway and wait for **Available**.
 5. Repeat steps 2–3 for `private-rt`. Use `0.0.0.0/0 → NAT Gateway → student-nat` and associate only `private-subnet`.
@@ -71,7 +71,7 @@ The web server reaches MySQL through the local route. The database server uses N
 
 ## 3. Create security groups
 
-Open **EC2 → Security Groups → Create security group**. Select `student-vpc`. Create `web-sg` first, then `db-sg`. Enter a short description for each and use **Add rule** for each inbound row.
+Open **EC2 → Security Groups → Create security group**. Select `project-vpc`. Create `web-sg` first, then `db-sg`. Enter a short description for each and use **Add rule** for each inbound row.
 
 | Security group | Inbound type | TCP port | Source |
 |---|---|---|---|
@@ -85,7 +85,7 @@ Keep default outbound access (all traffic to `0.0.0.0/0`) on both groups. Leave 
 
 1. **EC2 → Key pairs → Create key pair**. Choose `student-lab`, RSA and PEM. Save `student-lab.pem` on your laptop.
 2. **EC2 → Instances → Launch instances**. Use Ubuntu Server **24.04 LTS**, x86_64, `t3.micro`, the student-lab key and default storage for both servers.
-3. Launch one instance per row. Under **Network settings → Edit**, choose `student-vpc`, the subnet, public IP setting and existing security group. Set the primary private IP under **Advanced network configuration**.
+3. Launch one instance per row. Under **Network settings → Edit**, choose `project-vpc`, the subnet, public IP setting and existing security group. Set the primary private IP under **Advanced network configuration**.
 
 | Name | Subnet | Primary private IP | Auto-assign public IP | Security group |
 |---|---|---|---|---|
@@ -233,4 +233,4 @@ See [Troubleshooting](troubleshoot.md) if needed.
 
 1. Terminate both lab instances and check for unused EBS volumes.
 2. Delete `student-nat`. Wait for deletion, then release its Elastic IP.
-3. Delete `student-vpc` and its remaining lab networking resources using the VPC console. Remove the lab key pair if unused.
+3. Delete `project-vpc` and its remaining lab networking resources using the VPC console. Remove the lab key pair if unused.
