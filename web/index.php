@@ -98,34 +98,37 @@ try {
 <title>Student directory</title>
 <style>
 * { box-sizing: border-box; }
-body { margin: 0; background: #f1f5f9; color: #172033; font: 15px system-ui, sans-serif; }
-main { max-width: 1440px; margin: auto; padding: 32px 24px; }
-.hero { background: #142b49; color: white; padding: 30px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
-.hero h1 { margin: 8px 0; font-size: clamp(26px,4vw,38px); }
-.hero small { color: #b9d4f5; letter-spacing: 2px; text-transform: uppercase; }
-.hero .count { background: #ffffff15; padding: 16px 24px; border-radius: 12px; }
-.count strong { display: block; font-size: 30px; }
-section { background: white; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; margin: 24px 0; box-shadow: 0 4px 16px #17203308; overflow: auto; }
-h2 { font-size: 20px; margin: 0 0 20px; }
+body { margin: 0; background: #f1f5f9; color: #17233a; font: 15px system-ui, sans-serif; }
+main { max-width: 1500px; margin: auto; padding: 32px 24px; }
+.hero { background: #14243d; color: white; border-radius: 18px; padding: 30px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.hero h1 { margin: 6px 0; font-size: clamp(26px,4vw,36px); letter-spacing: -1px; }
+.hero p { margin: 0; color: #cbd5e1; }
+.eyebrow { font-size: 11px; letter-spacing: 2px; font-weight: 700; color: #99f6e4; }
+.stat { background: #ffffff12; border: 1px solid #ffffff30; padding: 16px 24px; border-radius: 12px; }
+.stat strong { display: block; font-size: 30px; }
+section { background: white; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; margin: 24px 0; box-shadow: 0 4px 18px #14243d08; }
+h2 { font-size: 20px; margin: 0 0 6px; }
+.subtitle { color: #64748b; margin: 0 0 20px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: 18px; margin-bottom: 22px; }
-label { font-weight: 600; color: #475569; }
+label { font-size: 13px; font-weight: 600; }
 input,button { font: inherit; border-radius: 8px; padding: 11px 14px; }
-input { display: block; width: 100%; border: 1px solid #cbd5e1; margin-top: 7px; background: #f8fafc; color: #172033; }
-input:focus { outline: 2px solid #2563eb; outline-offset: 2px; }
-button { cursor: pointer; background: #2563eb; color: white; border: 0; font-weight: 600; }
+input { display: block; width: 100%; border: 1px solid #cbd5e1; margin-top: 7px; background: #f8fafc; color: #17233a; }
+input:focus { outline: 2px solid #0d9488; outline-offset: 2px; background: white; }
+button { cursor: pointer; background: #0f766e; color: white; border: 0; font-weight: 600; }
 button:hover { filter: brightness(.92); }
-a { color: #1d4ed8; margin: 0 10px; text-decoration: none; font-weight: 600; }
+a { color: #0f766e; margin: 0 10px; font-weight: 600; text-decoration: none; }
 a:hover { text-decoration: underline; }
-table { border-collapse: collapse; width: 100%; font-size: 14px; white-space: nowrap; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; white-space: nowrap; }
 th,td { text-align: left; padding: 14px 12px; border-bottom: 1px solid #e2e8f0; }
-th { background: #f1f5f9; color: #475569; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+th { background: #f1f5f9; color: #475569; font-size: 12px; }
 tbody tr:hover { background: #f8fafc; }
 td form { display: inline; }
-td button { color: #b91c1c; background: #fee2e2; padding: 7px 12px; }
+td button { color: #b91c1c; background: #fef2f2; padding: 7px 10px; }
+[role=alert], [role=status] { padding: 14px; border-radius: 10px; }
 [role=alert] { color: #991b1b; background: #fee2e2; }
-[role=status] { color: #166534; background: #dcfce7; }
-[role=alert],[role=status] { padding: 14px; border-radius: 10px; }
-footer { text-align: center; color: #64748b; padding: 8px 0 20px; font-size: 13px; }
+[role=status] { color: #065f46; background: #d1fae5; }
+footer { text-align: center; color: #64748b; font-size: 12px; padding: 12px; }
 @media(max-width:600px) { main { padding: 16px 12px; } section,.hero { padding: 18px; } }
 </style>
 <main>
@@ -137,6 +140,7 @@ footer { text-align: center; color: #64748b; padding: 8px 0 20px; font-size: 13p
 <?php if ($error): ?><p role="alert"><?= h($error) ?></p><?php endif ?>
 <section>
 <h2><?= $id ? "Edit student #$id" : 'Add student' ?></h2>
+<p class="subtitle">Enter student information below.</p>
 <form method="post" action="index.php">
 <input type="hidden" name="token" value="<?= $token ?>">
 <input type="hidden" name="id" value="<?= $id ?>">
@@ -154,7 +158,8 @@ $type = ['age'=>'number','email'=>'email','phone'=>'tel','admission_date'=>'date
 </section>
 <section>
 <h2>Students (<?= count($rows) ?>)</h2>
-<table>
+<p class="subtitle">View, edit or delete student records.</p>
+<div class="table-wrap"><table>
 <thead><tr><th>ID</th><th>Actions</th>
 <?php foreach ($fields as [$label]): ?><th><?= h($label) ?></th><?php endforeach ?>
 </tr></thead>
@@ -170,9 +175,10 @@ $type = ['age'=>'number','email'=>'email','phone'=>'tel','admission_date'=>'date
 <?php foreach ($fields as $key => $_): ?><td><?= h($row[$key]) ?></td><?php endforeach ?>
 </tr>
 <?php endforeach ?>
-</tbody></table>
+</tbody></table></div>
 <?php if (!$rows): ?>No students yet. Add the first student above.<?php endif ?>
 </section>
 <footer>University Student Management · PHP &amp; MySQL</footer>
+<footer>Student Management System &middot; PHP + MySQL</footer>
 </main>
 </html>
