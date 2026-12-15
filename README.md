@@ -1,97 +1,147 @@
-# Linux Web and Database Lab on Azure
+# AWS EC2 lab • Student directory
 
-Deploy a read-only university student directory on two Ubuntu VMs. Apache serves the PHP page on the web VM. PHP queries MySQL over the Azure virtual network using the database VM's private IP.
+Run Apache and PHP on a public Ubuntu EC2 instance and MySQL on a private one. Add, view, edit and delete sample students through an SSH tunnel. The page has no login. Keep public HTTP closed and use fictional data only.
 
-| VM | Software | Example private IP | Public IP |
-| --- | --- | --- | --- |
-| Web | Apache and PHP | `10.0.1.4` | Yes |
-| Database | MySQL | `10.0.2.4` | None |
+| Instance | Subnet | Private IP | Public IPv4 |
+|---|---|---|---|
+| web | 10.0.1.0/24 | 10.0.1.10 | Enabled |
+| db | 10.0.2.0/24 | 10.0.2.10 | Disabled |
 
-Use Ubuntu 24.04 LTS, two subnets in the same VNet, and static private IP assignments on the Azure network interfaces. Replace the example addresses throughout. Use Azure Bastion or SSH through the web VM to manage the database VM. The database VM also needs outbound access to install Ubuntu packages.
+Use one region throughout, for example Mumbai (ap-south-1). EC2, EBS, public IPv4 and NAT can incur charges. Delete lab resources when finished.
 
-## 1. Configure Azure networking
+## 1. Create the VPC
 
-| Destination | Source | TCP port | Action | Example NSG priority |
-| --- | --- | --- | --- | --- |
-| Web VM | Your public IP (/32) | 22, 80 | Allow | 100–110 |
-| Database VM | Web VM private IP (/32) | 3306 | Allow | 100 |
-| Database VM | Any | 3306 | Deny | 110 |
-| Database VM | Bastion subnet or web VM private IP (/32) | 22 | Allow | 120 |
-| Database VM | Any | 22 | Deny | 130 |
+1. Open **VPC → Create VPC → VPC and more**. Set name prefix to `student`, IPv4 CIDR to `10.0.0.0/16` and IPv6 to None.
+2. Choose **1 Availability Zone**, **1 public subnet** and **1 private subnet**. Expand **Customize subnets CIDR blocks** and enter the two subnet ranges above.
+3. Select **1 per AZ** for NAT gateways (one public zonal NAT gateway in this lab), **None** for VPC endpoints and enable both DNS options. Choose **Create VPC**. Wait for the NAT gateway to become available.
+4. In **Subnets**, select each subnet and check **Route table**. Both have a local route. The public subnet needs `0.0.0.0/0 → igw-…` and the private subnet needs `0.0.0.0/0 → nat-…` so apt and Git work on db.
 
-The explicit database NSG deny rules override Azure's default inbound VNet allow rule for MySQL and SSH connections from other addresses. Check effective rules if NSGs apply at both subnet and NIC level.
+## 2. Create two security groups
 
-For SSH via the web VM from your workstation:
+Open **EC2 → Security Groups → Create security group**. Choose the student VPC for both. Create web-sg first. Add only these inbound rules and keep default outbound access.
+
+| Group | Type | Port | Source |
+|---|---|---|---|
+| web-sg | SSH | 22 | My IP (your public IPv4 /32) |
+| db-sg | SSH | 22 | Custom → select web-sg by ID |
+| db-sg | MySQL/Aurora | 3306 | Custom → select web-sg by ID |
+
+Port 80 stays closed in the security group. The tunnel connects to Apache locally.
+
+## 3. Launch both EC2 instances
+
+1. **EC2 → Key pairs → Create key pair**. Choose `student-lab`, RSA, PEM. Save the file on your laptop.
+2. **EC2 → Instances → Launch instances**. Enter `web`, select Ubuntu Server **24.04 LTS** (64-bit x86), `t3.micro`, and the student-lab key.
+3. **Network settings → Edit**. Select the student VPC, public subnet, enable auto-assign public IP and select existing **web-sg**. Under **Advanced network configuration**, enter `10.0.1.10` for the primary private IP. Keep default storage and launch.
+4. Repeat for `db` with the same image, type and key. Select the private subnet, disable public IP, select **db-sg** and enter `10.0.2.10` as primary private IP.
+5. Wait for both status checks to pass. Copy the web instance's public IPv4 address.
+
+## 4. Laptop • SSH to db through web
+
+Run in macOS, Linux or WSL from the PEM directory. Replace WEB_PUBLIC_IP. Keep this terminal for the remaining steps. The key stays on your laptop.
 
 ```bash
-ssh -J azureuser@WEB_PUBLIC_IP azureuser@10.0.2.4
+chmod 400 student-lab.pem
+WEB_IP=WEB_PUBLIC_IP
+ssh -i student-lab.pem -o "ProxyCommand=ssh -i student-lab.pem -W %h:%p ubuntu@$WEB_IP" ubuntu@10.0.2.10
 ```
 
-## 2. Set up MySQL on the database VM
+## 5. DB instance • after SSH
 
 ```bash
 sudo apt update
-sudo apt install -y git mysql-server
-git clone https://github.com/atulkamble/linux-web-db-project.git
-cd linux-web-db-project
+sudo apt install -y mysql-server git
 sudo systemctl enable --now mysql
-sudo mysql < database/setup.sql
-```
-
-Edit `/etc/mysql/mysql.conf.d/mysqld.cnf` and set `bind-address = 10.0.2.4` in the `[mysqld]` section. Restart MySQL and confirm it listens on the VM's private IP:
-
-```bash
+sudo sed -i 's/^bind-address[[:space:]]*=.*/bind-address = 10.0.2.10/' /etc/mysql/mysql.conf.d/mysqld.cnf
 sudo systemctl restart mysql
 sudo ss -ltn 'sport = :3306'
+git clone https://github.com/atulkamble/linux-web-db-project.git
+cd linux-web-db-project
+sudo mysql < database/setup.sql
 sudo mysql
 ```
 
-Run the following in the MySQL shell. Replace the IP with the web VM's private IP and choose a unique lab password.
+Expect `10.0.2.10:3306`. The [SQL file](database/setup.sql) creates the database, table and three example rows. Run the following at the **mysql>** prompt. Save the generated password immediately for step 6.
 
 ```sql
-CREATE USER 'student_reader'@'10.0.1.4' IDENTIFIED BY 'REPLACE_WITH_YOUR_LAB_PASSWORD';
-GRANT SELECT ON university.student TO 'student_reader'@'10.0.1.4';
-SELECT student_id, first_name, last_name FROM university.student ORDER BY student_id;
+CREATE USER 'student_app'@'10.0.1.10' IDENTIFIED BY RANDOM PASSWORD;
+GRANT SELECT, INSERT, UPDATE, DELETE ON university.student TO 'student_app'@'10.0.1.10';
+SHOW GRANTS FOR 'student_app'@'10.0.1.10';
+SELECT * FROM university.student;
 EXIT;
 ```
 
-On a VM set up using the earlier instructions, switch the app to the new account and then remove the old wildcard account if it was created for this lab:
+Back at the db shell, return to the laptop.
 
-```sql
-DROP USER IF EXISTS 'studentuser'@'%';
+```bash
+exit
 ```
 
-## 3. Deploy the PHP page on the web VM
+## 6. Laptop • SSH to web and start the tunnel
+
+```bash
+ssh -i student-lab.pem -L 127.0.0.1:8080:127.0.0.1:80 ubuntu@$WEB_IP
+```
+
+## 7. Web instance • after SSH
 
 ```bash
 sudo apt update
-sudo apt install -y git apache2 libapache2-mod-php php-mysql mysql-client
+sudo apt install -y apache2 libapache2-mod-php php-cli php-mysql php-mbstring mysql-client git
 git clone https://github.com/atulkamble/linux-web-db-project.git
 cd linux-web-db-project
-mysql --host=10.0.2.4 --user=student_reader --password university \
-  --execute='SELECT COUNT(*) AS students FROM student;'
+mysql -h 10.0.2.10 -u student_app -p university -e 'SELECT COUNT(*) FROM student;'
 ```
 
-Use the password from step 2 when prompted. Install the configuration outside Apache's document root and edit it with the same password and database private IP. If your password contains an apostrophe or a backslash, escape it in the PHP single-quoted string.
+Enter the generated password. Expect **3** on a fresh database. Install the config outside the website.
 
 ```bash
 sudo install -o root -g www-data -m 0640 web/db-config.example.php /etc/university-db.php
-sudoedit /etc/university-db.php
-sudo php -l /etc/university-db.php
-sudo install -m 0644 web/index.php /var/www/html/index.php
-sudo systemctl enable --now apache2
-curl -fsS http://localhost/index.php
+sudo nano /etc/university-db.php
 ```
 
-Open `http://WEB_PUBLIC_IP/index.php` to view the three sample records. If you previously followed the old lab, remove its credential-bearing `/var/www/html/db.php` after confirming the new page works. Use sample records for this HTTP lab.
+Replace only `REPLACE_WITH_YOUR_LAB_PASSWORD`. In the PHP string, write a backslash as `\\` and an apostrophe as `\'`. Save with Ctrl+O, Enter, Ctrl+X.
 
-## 4. Troubleshoot
+```bash
+sudo php -l /etc/university-db.php
+php -l web/index.php
+sudo install -m 0644 web/index.php /var/www/html/index.php
+sudo systemctl enable --now apache2
+sudo systemctl restart apache2
+curl -fsS http://127.0.0.1/index.php | grep 'Students ('
+```
 
-| Symptom | Check |
-| --- | --- |
-| MySQL connection times out | Check the private IPs, MySQL listener, and effective NSG rules on TCP 3306. |
-| MySQL denies access | Check the account's host against the web VM's private IP and verify the password. |
-| Page returns HTTP 503 | Run the MySQL client test from the web VM and inspect `sudo tail /var/log/apache2/error.log`. |
-| Apache welcome page appears | Open `/index.php` directly. |
+## 8. Test CRUD
 
-The schema and sample data are in [database/setup.sql](database/setup.sql). To practice deleting a sample row, connect on the database VM with `sudo mysql` and run `DELETE FROM university.student WHERE student_id = 2;` before refreshing the page.
+Keep SSH open. On your laptop open [Student directory](http://127.0.0.1:8080/index.php).
+
+1. **Create** a student with Asha, Rao, 21, Female, IT, asha@example.com, 9876500001, Pune, 2026-06-01. Click **Add student**.
+2. **Read** the new row after refreshing. Expect four students.
+3. **Update** using **Edit**. Change Pune to Mumbai and click **Save changes**.
+4. **Delete** only the test row and confirm. Refresh and check that three students remain.
+
+### Optional manual CRUD commands
+
+On web, connect to MySQL. Run the SQL below in one session so the ID belongs to your test row.
+
+```bash
+mysql -h 10.0.2.10 -u student_app -p university
+```
+
+```sql
+INSERT INTO student (first_name,last_name,age,gender,department,email,phone,city,admission_date)
+VALUES ('Demo','Student',22,'Other','IT','demo@example.com','9876500002','Pune','2026-06-01');
+SET @id = LAST_INSERT_ID();
+SELECT * FROM student WHERE student_id = @id;
+UPDATE student SET city = 'Mumbai' WHERE student_id = @id;
+SELECT city FROM student WHERE student_id = @id;
+DELETE FROM student WHERE student_id = @id;
+SELECT COUNT(*) FROM student WHERE student_id = @id;
+EXIT;
+```
+
+See [troubleshooting](troubleshoot.md) for connection errors and upgrades from the read-only version.
+
+## 9. Clean up
+
+Terminate both lab instances. Delete the lab NAT gateway, wait until deleted and release its Elastic IP. Delete the student VPC and check for leftover EBS volumes. Remove the lab key pair if no longer needed.
