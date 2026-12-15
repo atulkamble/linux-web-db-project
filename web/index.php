@@ -97,16 +97,42 @@ try {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Student directory</title>
 <style>
-*{box-sizing:border-box}body{margin:4vw auto;padding:0 3%;max-width:1500px;background:#f3f6fa;color:#152942;font:16px system-ui}
-section{background:white;padding:22px;border:1px solid #dce3ed;border-radius:14px;margin:20px 0;overflow:auto}
-h2{font-size:19px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px;margin-bottom:18px}
-input,button{font:inherit;border-radius:6px;padding:9px}input{display:block;width:100%;border:1px solid #a2afbf;margin-top:5px}
-button{cursor:pointer;background:#075e59;color:white;border:0}a{color:#1357a1;margin:0 10px}
-table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}th,td{text-align:left;padding:12px;border-bottom:1px solid #e5eaf1}
-th{background:#eef3fa}td form{display:inline}td button,[role=alert]{color:#a12333;background:#fff1f2}p{padding:12px;background:#ddf6ed}
+* { box-sizing: border-box; }
+body { margin: 0; background: #f1f5f9; color: #172033; font: 15px system-ui, sans-serif; }
+main { max-width: 1440px; margin: auto; padding: 32px 24px; }
+.hero { background: #142b49; color: white; padding: 30px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.hero h1 { margin: 8px 0; font-size: clamp(26px,4vw,38px); }
+.hero small { color: #b9d4f5; letter-spacing: 2px; text-transform: uppercase; }
+.hero .count { background: #ffffff15; padding: 16px 24px; border-radius: 12px; }
+.count strong { display: block; font-size: 30px; }
+section { background: white; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; margin: 24px 0; box-shadow: 0 4px 16px #17203308; overflow: auto; }
+h2 { font-size: 20px; margin: 0 0 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: 18px; margin-bottom: 22px; }
+label { font-weight: 600; color: #475569; }
+input,button { font: inherit; border-radius: 8px; padding: 11px 14px; }
+input { display: block; width: 100%; border: 1px solid #cbd5e1; margin-top: 7px; background: #f8fafc; color: #172033; }
+input:focus { outline: 2px solid #2563eb; outline-offset: 2px; }
+button { cursor: pointer; background: #2563eb; color: white; border: 0; font-weight: 600; }
+button:hover { filter: brightness(.92); }
+a { color: #1d4ed8; margin: 0 10px; text-decoration: none; font-weight: 600; }
+a:hover { text-decoration: underline; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; white-space: nowrap; }
+th,td { text-align: left; padding: 14px 12px; border-bottom: 1px solid #e2e8f0; }
+th { background: #f1f5f9; color: #475569; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+tbody tr:hover { background: #f8fafc; }
+td form { display: inline; }
+td button { color: #b91c1c; background: #fee2e2; padding: 7px 12px; }
+[role=alert] { color: #991b1b; background: #fee2e2; }
+[role=status] { color: #166534; background: #dcfce7; }
+[role=alert],[role=status] { padding: 14px; border-radius: 10px; }
+footer { text-align: center; color: #64748b; padding: 8px 0 20px; font-size: 13px; }
+@media(max-width:600px) { main { padding: 16px 12px; } section,.hero { padding: 18px; } }
 </style>
 <main>
-<h1>Student directory</h1>
+<header class="hero">
+<div><small>University · Student management</small><h1>Student Directory</h1><div>Manage student records in one place.</div></div>
+<div class="count"><strong><?= count($rows) ?></strong>Total students</div>
+</header>
 <?php if ($message): ?><p role="status"><?= h($message) ?></p><?php endif ?>
 <?php if ($error): ?><p role="alert"><?= h($error) ?></p><?php endif ?>
 <section>
@@ -147,5 +173,6 @@ $type = ['age'=>'number','email'=>'email','phone'=>'tel','admission_date'=>'date
 </tbody></table>
 <?php if (!$rows): ?>No students yet. Add the first student above.<?php endif ?>
 </section>
+<footer>University Student Management · PHP &amp; MySQL</footer>
 </main>
 </html>
