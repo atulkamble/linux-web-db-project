@@ -139,7 +139,10 @@ Run in MySQL. Replace YOUR_LAB_PASSWORD with your own strong password.
 ```sql
 CREATE USER 'student_app'@'10.0.1.10' IDENTIFIED BY 'YOUR_LAB_PASSWORD';
 GRANT SELECT, INSERT, UPDATE, DELETE ON university.students TO 'student_app'@'10.0.1.10';
-SELECT * FROM university.students;
+SHOW DATABASES;
+USE university;
+SHOW TABLES;
+SELECT * FROM students;
 EXIT;
 ```
 
@@ -199,33 +202,39 @@ Open [http://localhost:8080/index.php](http://localhost:8080/index.php) on your 
 
 Expected result: the initial table contains three sample students. Add one student, edit the city, then delete that student. The table should return to three records.
 
-### Verify all CRUD permissions
+### Simple MySQL CRUD commands
 
 Run on the web server:
 
 ```bash
-php -l /var/www/html/index.php
 mysql -h 10.0.2.10 -u student_app -p university
 ```
 
-Run in MySQL:
+Run each SQL command in order:
 
 ```sql
-INSERT INTO students (first_name,last_name,age,gender,department,email,phone,city,admission_date)
-VALUES ('Demo','Student',22,'Male','IT','demo@example.com','9876500002','Pune','2026-12-16');
+-- Create
+INSERT INTO students (first_name, last_name, city)
+VALUES ('Demo', 'Student', 'Pune');
 
 SET @id = LAST_INSERT_ID();
+
+-- Read
+SELECT * FROM students;
+
+-- Update
+UPDATE students SET city = 'Mumbai' WHERE student_id = @id;
+
 SELECT * FROM students WHERE student_id = @id;
 
-UPDATE students SET city = 'Mumbai' WHERE student_id = @id;
-SELECT city FROM students WHERE student_id = @id;
-
+-- Delete
 DELETE FROM students WHERE student_id = @id;
-SELECT COUNT(*) FROM students WHERE student_id = @id;
+
+SELECT * FROM students;
 EXIT;
 ```
 
-Expected: the inserted record appears, the city changes to Mumbai, and the final count is 0.
+The test record is removed at the end. The variable @id stores its generated ID so existing students are not modified. The SQL table allows optional fields; the webpage requires all fields when adding a student.
 
 See [Troubleshooting](troubleshoot.md) if needed.
 
