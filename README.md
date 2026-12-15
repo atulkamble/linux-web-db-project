@@ -85,122 +85,94 @@ Keep default outbound access (all traffic to `0.0.0.0/0`) on both groups. Leave 
 
 ## 5. Connect to the database server
 
-**Laptop terminal** • Run from the PEM folder in macOS, Linux or WSL. Replace `WEB_PUBLIC_IP` with the web server’s public IPv4 address. This connects through web without copying the key.
+From your laptop, replace WEB_PUBLIC_IP with the actual public IP.
 
 ```bash
 chmod 400 student-lab.pem
-WEB_IP=WEB_PUBLIC_IP
-ssh -i student-lab.pem -o "ProxyCommand=ssh -i student-lab.pem -W %h:%p ubuntu@$WEB_IP" ubuntu@10.0.2.10
+ssh -i student-lab.pem -o "ProxyCommand=ssh -i student-lab.pem -W %h:%p ubuntu@WEB_PUBLIC_IP" ubuntu@10.0.2.10
 ```
 
-## 6. Install MySQL and create the database
-
-**DB terminal** • Install MySQL, bind it to the private IP and load [three sample students](database/setup.sql).
+## 6. Database server
 
 ```bash
 sudo apt update
 sudo apt install -y mysql-server git
 sudo systemctl enable --now mysql
-sudo sed -i 's/^bind-address[[:space:]]*=.*/bind-address = 10.0.2.10/' /etc/mysql/mysql.conf.d/mysqld.cnf
+sudo nano /etc/mysql/mysql.conf.d/mysqld.cnf
+```
+
+Change the existing bind-address line to:
+
+```ini
+bind-address = 10.0.2.10
+```
+
+```bash
 sudo systemctl restart mysql
-sudo ss -ltn 'sport = :3306'
 git clone https://github.com/atulkamble/linux-web-db-project.git
 cd linux-web-db-project
 sudo mysql < database/setup.sql
 sudo mysql
 ```
 
-**MySQL prompt** • Run the first line and save the generated password for step 7. Then run the remaining lines.
+Run in MySQL. Replace YOUR_LAB_PASSWORD with your own strong password.
 
 ```sql
-CREATE USER 'student_app'@'10.0.1.10' IDENTIFIED BY RANDOM PASSWORD;
+CREATE USER 'student_app'@'10.0.1.10' IDENTIFIED BY 'YOUR_LAB_PASSWORD';
 GRANT SELECT, INSERT, UPDATE, DELETE ON university.student TO 'student_app'@'10.0.1.10';
-SHOW GRANTS FOR 'student_app'@'10.0.1.10';
 SELECT * FROM university.student;
 EXIT;
 ```
 
-**DB terminal** • Return to the same laptop terminal.
+Run exit to return to your laptop.
+
+## 7. Web server
+
+Connect from your laptop and keep the SSH session open:
 
 ```bash
-exit
+ssh -i student-lab.pem -L 8080:127.0.0.1:80 ubuntu@WEB_PUBLIC_IP
 ```
 
-## 7. Install Apache and PHP
-
-**Laptop terminal** • Connect to web and keep this SSH session open.
-
-```bash
-ssh -i student-lab.pem -L 127.0.0.1:8080:127.0.0.1:80 ubuntu@$WEB_IP
-```
-
-**Web terminal** • Install the packages and test MySQL. Enter the password from step 6. Expect a count of **3**.
+Run on the web server:
 
 ```bash
 sudo apt update
-sudo apt install -y apache2 libapache2-mod-php php-cli php-mysql php-mbstring mysql-client git
+sudo apt install -y apache2 php libapache2-mod-php php-mysql php-mbstring mysql-client git
 git clone https://github.com/atulkamble/linux-web-db-project.git
 cd linux-web-db-project
-mysql -h 10.0.2.10 -u student_app -p university -e 'SELECT COUNT(*) FROM student;'
-```
-
-**Web terminal** • Save the database settings outside the website folder.
-
-```bash
-sudo install -o root -g www-data -m 0640 web/db-config.example.php /etc/university-db.php
+sudo cp web/index.php /var/www/html/index.php
+sudo install -o root -g www-data -m 640 web/db-config.example.php /etc/university-db.php
 sudo nano /etc/university-db.php
 ```
 
-Replace `REPLACE_WITH_YOUR_LAB_PASSWORD` with the generated password. Inside the PHP string, write a backslash as `\\` and an apostrophe as `\'`. Save with **Ctrl+O**, **Enter**, **Ctrl+X**.
-
-**Web terminal** • Deploy the page. The final command should show **Students (3)**.
+Replace the password placeholder with your database password. Escape apostrophes and backslashes in the PHP string if needed.
 
 ```bash
-sudo php -l /etc/university-db.php
-php -l web/index.php
-sudo install -m 0644 web/index.php /var/www/html/index.php
 sudo systemctl enable --now apache2
 sudo systemctl restart apache2
-curl -fsS http://127.0.0.1/index.php | grep 'Students ('
-```
-
-## 8. Test the student directory
-
-On your laptop, open [http://127.0.0.1:8080/index.php](http://127.0.0.1:8080/index.php).
-
-| Operation | Action | Expected result |
-|---|---|---|
-| Create | Fill all fields with sample data. Use Asha Rao and Pune. Click **Add student**. | 4 students |
-| Read | Refresh the page. | Asha appears in the table |
-| Update | Click **Edit**, change Pune to Mumbai and **Save changes**. | City shows Mumbai |
-| Delete | Click **Delete** on Asha’s row and confirm. | 3 students |
-
-<details>
-<summary>Optional practice • Run CRUD manually in MySQL</summary>
-
-**Web terminal**
-
-```bash
 mysql -h 10.0.2.10 -u student_app -p university
 ```
 
-**MySQL prompt** • Run in one session. The final count should be zero for the deleted test ID.
+Enter your password and run:
 
 ```sql
-INSERT INTO student (first_name,last_name,age,gender,department,email,phone,city,admission_date)
-VALUES ('Demo','Student',22,'Other','IT','demo@example.com','9876500002','Pune','2026-06-01');
-SET @id = LAST_INSERT_ID();
-SELECT * FROM student WHERE student_id = @id;
-UPDATE student SET city = 'Mumbai' WHERE student_id = @id;
-SELECT city FROM student WHERE student_id = @id;
-DELETE FROM student WHERE student_id = @id;
-SELECT COUNT(*) FROM student WHERE student_id = @id;
+SELECT * FROM student;
 EXIT;
 ```
 
-</details>
+## 8. Test the webpage
 
-For connection errors or an existing installation, see [Troubleshooting](troubleshoot.md).
+Open [http://localhost:8080/index.php](http://localhost:8080/index.php) on your laptop.
+
+| CRUD | Action |
+|---|---|
+| Create | Add a student |
+| Read | View students |
+| Update | Edit a student |
+| Delete | Delete a student |
+
+See [Troubleshooting](troubleshoot.md) if needed.
 
 ## 9. Clean up
 
