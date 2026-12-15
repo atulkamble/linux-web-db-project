@@ -9,22 +9,85 @@ Run Apache and PHP on a public Ubuntu EC2 instance and MySQL on a private one. A
 
 Use one region throughout, for example Mumbai (ap-south-1). EC2, EBS, public IPv4 and NAT can incur charges. Delete lab resources when finished.
 
-## 1. Create the VPC
+## 1. Create the network manually
 
-1. Open **VPC → Create VPC → VPC and more**. Set name prefix to `student`, IPv4 CIDR to `10.0.0.0/16` and IPv6 to None.
-2. Choose **1 Availability Zone**, **1 public subnet** and **1 private subnet**. Expand **Customize subnets CIDR blocks** and enter the two subnet ranges above.
-3. Select **1 per AZ** for NAT gateways (one public zonal NAT gateway in this lab), **None** for VPC endpoints and enable both DNS options. Choose **Create VPC**. Wait for the NAT gateway to become available.
-4. In **Subnets**, select each subnet and check **Route table**. Both have a local route. The public subnet needs `0.0.0.0/0 → igw-…` and the private subnet needs `0.0.0.0/0 → nat-…` so apt and Git work on db.
+```mermaid
+flowchart TD
+    PC[Laptop] -->|SSH 22| IGW[Internet gateway]
+    IGW --> WEB
+    subgraph VPC["student-vpc · 10.0.0.0/16"]
+        subgraph PUB["public-subnet · 10.0.1.0/24"]
+            WEB["web · web-sg · 10.0.1.10"]
+            NAT[Public NAT gateway]
+        end
+        subgraph PRIV["private-subnet · 10.0.2.0/24"]
+            DB["db · db-sg · 10.0.2.10"]
+        end
+        WEB -->|SSH 22 and MySQL 3306| DB
+        DB -->|Package downloads| NAT
+    end
+    NAT --> IGW
+    IGW --> NET[Internet]
+```
+
+### A. VPC and subnets
+
+1. Open **VPC → Your VPCs → Create VPC**. Select **VPC only**. Enter `student-vpc`, IPv4 CIDR `10.0.0.0/16`, no IPv6 and default tenancy. Click **Create VPC**.
+2. Select the VPC → **Actions → Edit VPC settings**. Enable DNS resolution and DNS hostnames. Save.
+3. Go to **Subnets → Create subnet**. Select `student-vpc`. Enter the first row, click **Add new subnet**, enter the second row and click **Create subnet**. Choose the same available AZ for both.
+
+| Subnet name | Example AZ | IPv4 CIDR | Instance | Route table to associate |
+|---|---|---|---|---|
+| public-subnet | ap-south-1a | 10.0.1.0/24 | web | public-rt |
+| private-subnet | ap-south-1a | 10.0.2.0/24 | db | private-rt |
+
+Leave subnet auto-assign public IPv4 disabled. Enable it only for web during launch.
+
+### B. Internet gateway and public route table
+
+1. **Internet gateways → Create internet gateway**. Name it `student-igw` and create it. Choose **Actions → Attach to VPC → student-vpc → Attach internet gateway**.
+2. **Route tables → Create route table**. Name it `public-rt`, choose `student-vpc` and create.
+3. Select `public-rt` → **Routes → Edit routes → Add route**. Enter `0.0.0.0/0`, target **Internet Gateway → student-igw**. Save changes.
+4. **Subnet associations → Edit subnet associations**. Select only `public-subnet` and save.
+
+### C. NAT gateway and private route table
+
+1. **NAT gateways → Create NAT gateway**. Name it `student-nat`. Choose **Zonal** if prompted, subnet `public-subnet`, connectivity **Public**. Click **Allocate Elastic IP**, then **Create NAT gateway**. Wait for **Available**.
+2. **Route tables → Create route table**. Name it `private-rt`, choose `student-vpc` and create.
+3. Select `private-rt` → **Routes → Edit routes → Add route**. Enter `0.0.0.0/0`, target **NAT Gateway → student-nat**. Save changes.
+4. **Subnet associations → Edit subnet associations**. Select only `private-subnet` and save.
+
+### D. Verify routes
+
+Open **Subnets**, select each subnet and check its **Route table** tab. AWS adds both local routes automatically. Leave the main route table unchanged.
+
+| Route table | Associated subnet | Destination | Target | Purpose |
+|---|---|---|---|---|
+| public-rt | public-subnet | 10.0.0.0/16 | local | Web to database |
+| public-rt | public-subnet | 0.0.0.0/0 | student-igw | Internet access |
+| private-rt | private-subnet | 10.0.0.0/16 | local | Database to web |
+| private-rt | private-subnet | 0.0.0.0/0 | student-nat | Outbound installs and updates |
 
 ## 2. Create two security groups
 
-Open **EC2 → Security Groups → Create security group**. Choose the student VPC for both. Create web-sg first. Add only these inbound rules and keep default outbound access.
+1. Open **EC2 → Security Groups → Create security group**. Name it `web-sg`, description `Laptop SSH access`, VPC `student-vpc`. Click **Add rule**, enter the web row below and choose **Create security group**. Copy its sg- ID.
+2. Repeat for `db-sg`, description `SSH and MySQL from web`, same VPC. Click **Add rule** twice. For each source choose **Custom**, paste the web-sg ID and select the matching group. Save.
+3. Keep the default outbound rule for both groups. Attach only the assigned group to each instance in step 3.
+
+### Inbound rules
 
 | Group | Type | Port | Source |
 |---|---|---|---|
 | web-sg | SSH | 22 | My IP (your public IPv4 /32) |
 | db-sg | SSH | 22 | Custom → select web-sg by ID |
 | db-sg | MySQL/Aurora | 3306 | Custom → select web-sg by ID |
+
+### Outbound rules
+
+| Group | Type | Ports | Destination |
+|---|---|---|---|
+| web-sg | All traffic | All | 0.0.0.0/0 |
+| db-sg | All traffic | All | 0.0.0.0/0 |
 
 Port 80 stays closed in the security group. The tunnel connects to Apache locally.
 
