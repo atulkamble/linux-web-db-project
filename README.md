@@ -199,6 +199,34 @@ Open [http://localhost:8080/index.php](http://localhost:8080/index.php) on your 
 
 Expected result: the initial table contains three sample students. Add one student, edit the city, then delete that student. The table should return to three records.
 
+### Verify all CRUD permissions
+
+Run on the web server:
+
+```bash
+php -l /var/www/html/index.php
+mysql -h 10.0.2.10 -u student_app -p university
+```
+
+Run in MySQL:
+
+```sql
+INSERT INTO student (first_name,last_name,age,gender,department,email,phone,city,admission_date)
+VALUES ('Demo','Student',22,'Male','IT','demo@example.com','9876500002','Pune','2026-12-16');
+
+SET @id = LAST_INSERT_ID();
+SELECT * FROM student WHERE student_id = @id;
+
+UPDATE student SET city = 'Mumbai' WHERE student_id = @id;
+SELECT city FROM student WHERE student_id = @id;
+
+DELETE FROM student WHERE student_id = @id;
+SELECT COUNT(*) FROM student WHERE student_id = @id;
+EXIT;
+```
+
+Expected: the inserted record appears, the city changes to Mumbai, and the final count is 0.
+
 See [Troubleshooting](troubleshoot.md) if needed.
 
 ## 9. Clean up
