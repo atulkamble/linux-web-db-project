@@ -1,7 +1,7 @@
 CREATE DATABASE IF NOT EXISTS university CHARACTER SET utf8mb4;
 USE university;
 
-CREATE TABLE IF NOT EXISTS student (
+CREATE TABLE IF NOT EXISTS students (
     student_id INT PRIMARY KEY AUTO_INCREMENT,
     first_name VARCHAR(50),
     last_name VARCHAR(50),
@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS student (
     admission_date DATE
 );
 
-INSERT INTO student
+INSERT INTO students
 (student_id,first_name,last_name,age,gender,department,email,phone,city,admission_date)
 VALUES
 (1,'Atul','Kamble',24,'Male','Computer Science','atul@example.com','9876543210','Pune','2026-05-21'),
