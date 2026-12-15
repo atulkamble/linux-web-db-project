@@ -50,8 +50,6 @@ try {
             $data = [];
             foreach ($fields as $key => [$label, $limit]) {
                 $data[$key] = is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
-            }
-            foreach ($fields as $key => [$label, $limit]) {
                 if ($data[$key] === '' || mb_strlen($data[$key]) > $limit) {
                     throw new InvalidArgumentException("Enter a valid $label (up to $limit characters).");
                 }
@@ -64,16 +62,18 @@ try {
                 || !checkdate((int)substr($date,5,2), (int)substr($date,8), (int)substr($date,0,4))) {
                 throw new InvalidArgumentException('Check email, age (1–120), phone and admission date.');
             }
-            // Only server-defined column names enter SQL. Bind every submitted value.
-            $keys = array_keys($fields);
+            // Prepared queries keep student input separate from SQL.
             $values = array_values($data);
             if ($id) {
-                $set = implode(' = ?, ', $keys) . ' = ?';
-                $db->execute_query("UPDATE student SET $set WHERE student_id = ?", [...$values, $id]);
+                $db->execute_query(
+                    'UPDATE student SET first_name=?, last_name=?, age=?, gender=?, department=?, email=?, phone=?, city=?, admission_date=? WHERE student_id=?',
+                    [...$values, $id]
+                );
             } else {
-                $columns = implode(', ', $keys);
-                $marks = implode(', ', array_fill(0, count($keys), '?'));
-                $db->execute_query("INSERT INTO student ($columns) VALUES ($marks)", $values);
+                $db->execute_query(
+                    'INSERT INTO student (first_name,last_name,age,gender,department,email,phone,city,admission_date) VALUES (?,?,?,?,?,?,?,?,?)',
+                    $values
+                );
             }
             $_SESSION['message'] = $id ? 'Student updated.' : 'Student added.';
         } else {
