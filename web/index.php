@@ -24,7 +24,7 @@ try {
     $config = require '/etc/university-db.php';
     $db = new mysqli($config['host'], $config['user'], $config['password'], 'university');
     $db->set_charset('utf8mb4');
-    $rows = $db->query('SELECT * FROM student ORDER BY student_id')->fetch_all(MYSQLI_ASSOC);
+    $rows = $db->query('SELECT * FROM students ORDER BY student_id')->fetch_all(MYSQLI_ASSOC);
     $post = $_SERVER['REQUEST_METHOD'] === 'POST';
     if ($post && (!is_string($_POST['token'] ?? null) || !hash_equals($token, $_POST['token']))) {
         http_response_code(403);
@@ -44,7 +44,7 @@ try {
     }
     if ($post) {
         if ($action === 'delete') {
-            $db->execute_query('DELETE FROM student WHERE student_id = ?', [$id]);
+            $db->execute_query('DELETE FROM students WHERE student_id = ?', [$id]);
             $_SESSION['message'] = 'Student deleted.';
         } elseif ($action === 'save') {
             $data = [];
@@ -66,12 +66,12 @@ try {
             $values = array_values($data);
             if ($id) {
                 $db->execute_query(
-                    'UPDATE student SET first_name=?, last_name=?, age=?, gender=?, department=?, email=?, phone=?, city=?, admission_date=? WHERE student_id=?',
+                    'UPDATE students SET first_name=?, last_name=?, age=?, gender=?, department=?, email=?, phone=?, city=?, admission_date=? WHERE student_id=?',
                     [...$values, $id]
                 );
             } else {
                 $db->execute_query(
-                    'INSERT INTO student (first_name,last_name,age,gender,department,email,phone,city,admission_date) VALUES (?,?,?,?,?,?,?,?,?)',
+                    'INSERT INTO students (first_name,last_name,age,gender,department,email,phone,city,admission_date) VALUES (?,?,?,?,?,?,?,?,?)',
                     $values
                 );
             }
