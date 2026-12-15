@@ -22,6 +22,17 @@ flowchart TD
 
 Use one AWS Region throughout. The examples use Mumbai. EC2, storage, public IPv4 and NAT can incur charges. Follow step 9 when finished.
 
+## Lab overview
+
+| Component | Technology |
+|---|---|
+| Operating system | Ubuntu 24.04 LTS |
+| Web server | Apache |
+| Application | PHP |
+| Database | MySQL |
+| Database name | university |
+| Table name | student |
+
 ## 1. Create the VPC and two subnets
 
 ### VPC and subnet CIDR chart
@@ -94,12 +105,18 @@ ssh -i student-lab.pem -o "ProxyCommand=ssh -i student-lab.pem -W %h:%p ubuntu@W
 
 ## 6. Database server
 
+Run the following commands **on the database EC2 instance after SSH login**.
+
+### Install MySQL
+
 ```bash
 sudo apt update
 sudo apt install -y mysql-server git
 sudo systemctl enable --now mysql
 sudo nano /etc/mysql/mysql.conf.d/mysqld.cnf
 ```
+
+### Configure remote database access
 
 Change the existing bind-address line to:
 
@@ -114,6 +131,8 @@ cd linux-web-db-project
 sudo mysql < database/setup.sql
 sudo mysql
 ```
+
+### Create the application user
 
 Run in MySQL. Replace YOUR_LAB_PASSWORD with your own strong password.
 
@@ -134,6 +153,8 @@ Connect from your laptop and keep the SSH session open:
 ssh -i student-lab.pem -L 8080:127.0.0.1:80 ubuntu@WEB_PUBLIC_IP
 ```
 
+### Install Apache and PHP
+
 Run on the web server:
 
 ```bash
@@ -146,6 +167,8 @@ sudo install -o root -g www-data -m 640 web/db-config.example.php /etc/universit
 sudo nano /etc/university-db.php
 ```
 
+### Configure database connectivity
+
 Replace the password placeholder with your database password. Escape apostrophes and backslashes in the PHP string if needed.
 
 ```bash
@@ -153,6 +176,8 @@ sudo systemctl enable --now apache2
 sudo systemctl restart apache2
 mysql -h 10.0.2.10 -u student_app -p university
 ```
+
+### Verify the database connection
 
 Enter your password and run:
 
@@ -172,10 +197,12 @@ Open [http://localhost:8080/index.php](http://localhost:8080/index.php) on your 
 | Update | Edit a student |
 | Delete | Delete a student |
 
+Expected result: the initial table contains three sample students. Add one student, edit the city, then delete that student. The table should return to three records.
+
 See [Troubleshooting](troubleshoot.md) if needed.
 
 ## 9. Clean up
 
 1. Terminate both lab instances and check for unused EBS volumes.
 2. Delete `student-nat`. Wait for deletion, then release its Elastic IP.
-3. Delete `student-vpc`. Remove the lab key pair if unused.
+3. Delete `student-vpc` and its remaining lab networking resources using the VPC console. Remove the lab key pair if unused.
