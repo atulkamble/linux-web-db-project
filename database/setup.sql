@@ -18,8 +18,6 @@ INSERT INTO students
 (student_id,first_name,last_name,age,gender,department,email,phone,city,admission_date)
 VALUES
 (1,'Atul','Kamble',24,'Male','Computer Science','atul@example.com','9876543210','Pune','2026-05-21'),
-
 (2,'Ravi','Sharma',22,'Male','Mechanical','ravi@example.com','9876501234','Mumbai','2026-05-20'),
-
 (3,'Sneha','Patil',23,'Female','Electronics','sneha@example.com','9876512345','Nagpur','2026-05-19')
 ON DUPLICATE KEY UPDATE student_id = student_id;
