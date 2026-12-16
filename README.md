@@ -9,32 +9,6 @@ cd Downloads
 chmod 400 "key.pem"
 ssh -i "key.pem" ubuntu@ec2-54-146-241-30.compute-1.amazonaws.com
 ```
-flowchart TD
-    PC["Laptop · localhost:8080"] -->|"SSH Tunnel · TCP 22"| NET["Internet"]
-    subgraph VPC["project-vpc · 10.0.0.0/16"]
-        IGW["Internet Gateway · student-igw"]
-        subgraph PUB["Public Subnet · 10.0.1.0/24"]
-            PRT["public-rt · 0.0.0.0/0 → IGW"]
-            subgraph EC2["EC2 · 10.0.1.10 · web-sg"]
-                WEB["Apache + PHP · TCP 80"]
-                DB["MySQL · localhost:3306"]
-                DATA[("university.students")]
-                WEB -->|"Local Connection"| DB
-                DB --> DATA
-            end
-        end
-        IGW -->|"Inbound SSH"| EC2
-        EC2 --> PRT
-        PRT --> IGW
-    end
-    NET <--> IGW
-    classDef publicNode fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    classDef database fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef gateway fill:#fef3c7,stroke:#d97706,color:#78350f
-    class WEB,PRT publicNode
-    class DB,DATA database
-    class IGW gateway
-
 ```
 sudo apt update -y
 sudo apt list --upgradable
