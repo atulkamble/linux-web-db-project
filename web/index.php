@@ -22,7 +22,7 @@ $rows = [];
 try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $config = require '/etc/university-db.php';
-    $db = new mysqli($config['host'], $config['user'], $config['password'], 'university');
+    $db = new mysqli($config['host'], $config['user'], $config['password'], $config['database'] ?? 'university', $config['port'] ?? 3306);
     $db->set_charset('utf8mb4');
     $rows = $db->query('SELECT * FROM students ORDER BY student_id')->fetch_all(MYSQLI_ASSOC);
     $post = $_SERVER['REQUEST_METHOD'] === 'POST';
