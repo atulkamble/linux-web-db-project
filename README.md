@@ -52,6 +52,21 @@ Use one AWS Region throughout. The examples use Mumbai. EC2, storage, public IPv
 | Database | MySQL |
 | Database name | university |
 | Table name | students |
+| Database username | student |
+| Lab password | Password@123 |
+
+## Project files
+
+```text
+linux-web-db-project/
+├── README.md
+├── LICENSE
+├── database/
+│   └── setup.sql
+└── web/
+    ├── index.php
+    └── db-config.example.php
+```
 
 ## 1. Create the VPC and two subnets
 
@@ -103,8 +118,6 @@ The NAT gateway allows outbound package downloads and return traffic; it does no
 | private-rt | private-subnet | `10.0.0.0/16` | local (automatic) |
 | private-rt | private-subnet | `0.0.0.0/0` | NAT gateway • student-nat |
 
-The web server reaches MySQL through the local route. The database server uses NAT to download packages.
-
 1. **Internet gateways → Create internet gateway**. Name it `student-igw`. Choose **Actions → Attach to VPC → project-vpc** and attach.
 2. **Route tables → Create route table**. Create `public-rt` in `project-vpc`. Select it and open **Routes → Edit routes → Add route**. Add the public default route from the chart and save.
 3. Open **Subnet associations → Edit subnet associations**. Select only `public-subnet` and save.
@@ -140,7 +153,7 @@ Keep default outbound access (all traffic to `0.0.0.0/0`) on both groups. Keep t
 
 ## 5. Connect to the database server
 
-From your laptop, replace WEB_PUBLIC_IP with the actual public IP.
+From your laptop, open a terminal in the folder containing student-lab.pem. Replace WEB_PUBLIC_IP with the actual web instance public IP.
 
 ```bash
 chmod 400 student-lab.pem
@@ -180,7 +193,7 @@ sudo ufw status
 sudo nano /etc/mysql/mysql.conf.d/mysqld.cnf
 ```
 
-Change the existing bind-address line to:
+Change the existing bind-address line to (leave mysqlx-bind-address unchanged):
 
 ```ini
 bind-address = 10.0.2.10
@@ -188,6 +201,7 @@ bind-address = 10.0.2.10
 
 ```bash
 sudo systemctl restart mysql
+sudo systemctl status mysql --no-pager
 sudo ss -lntp | grep 3306
 ```
 
@@ -217,7 +231,7 @@ SELECT * FROM students;
 EXIT;
 ```
 
-Run exit to return to your laptop.
+Run `exit` in the Linux shell to return to your laptop.
 
 ## 7. Web server
 
@@ -279,7 +293,10 @@ return [
 The sample configuration already matches the classroom MySQL password. Change both settings if using a different password. Save with Ctrl+O, Enter, Ctrl+X. Escape apostrophes and backslashes in the PHP password string if needed.
 
 ```bash
+sudo -u www-data php -l /etc/university-db.php
+sudo php -l /var/www/html/index.php
 sudo systemctl restart apache2
+sudo systemctl status apache2 --no-pager
 ```
 
 ### Open the website
@@ -288,7 +305,7 @@ On your laptop, open [http://localhost:8080/index.php](http://localhost:8080/ind
 
 ## 8. Test the webpage
 
-Open [http://localhost:8080/index.php](http://localhost:8080/index.php) on your laptop.
+Use the website opened in step 7.
 
 | CRUD | Action |
 |---|---|
@@ -333,7 +350,7 @@ EXIT;
 
 The test record is removed at the end. The variable @id stores its generated ID so existing students are not modified. The SQL table allows optional fields; the webpage requires all fields when adding a student.
 
-### Common connection errors
+### Troubleshooting
 
 | Error | Check |
 |---|---|
@@ -343,10 +360,6 @@ The test record is removed at the end. The variable @id stores its generated ID 
 | Unknown database | Run database/setup.sql |
 | Table does not exist | Confirm university.students exists |
 
-Additional checks:
-
-| Symptom | Solution |
-|---|---|
 | SSH timeout | Verify web public IP, My IP rule and db-sg SSH rule |
 | apt update fails on DB | Check VPC DNS, private route table and NAT gateway status |
 | HTTP 503 | Run `sudo tail -n 30 /var/log/apache2/error.log` and `sudo -u www-data php -l /etc/university-db.php` on web |
