@@ -1,3 +1,90 @@
+server | ubuntu | t3.medium | key.pem | SG: ssh, http, https, mysql
+```
+cd Downloads
+chmod 400 "key.pem"
+ssh -i "key.pem" ubuntu@ec2-54-146-241-30.compute-1.amazonaws.com
+```
+```
+sudo apt update -y
+sudo apt list --upgradable
+sudo apt upgrade -y
+sudo apt install git apache2 libapache2-mod-php php-mysql php-mbstring mysql-client netcat-openbsd -y 
+sudo systemctl start apache2
+sudo systemctl enable apache2
+cd /var/www/html
+sudo git clone https://github.com/atulkamble/linux-web-db-project.git
+sudo mv linux-web-db-project/web/* /var/www/html/
+sudo rm -rf linux-web-db-project
+sudo rm index.html
+```
+```
+http://54.146.241.30/
+```
+```
+sudo apt install -y mysql-server git
+sudo systemctl start mysql
+sudo systemctl enable mysql
+sudo ufw status
+```
+```
+sudo nano /etc/mysql/mysql.conf.d/mysqld.cnf
+```
+```
+bind-address = 172.31.27.63
+```
+```
+sudo systemctl restart mysql
+sudo systemctl status mysql --no-pager
+sudo ss -lntp | grep 3306
+```
+```
+sudo mysql
+```
+```
+CREATE DATABASE IF NOT EXISTS university CHARACTER SET utf8mb4;
+USE university;
+
+CREATE TABLE IF NOT EXISTS students (
+    student_id INT PRIMARY KEY AUTO_INCREMENT,
+    first_name VARCHAR(50),
+    last_name VARCHAR(50),
+    age INT,
+    gender VARCHAR(10),
+    department VARCHAR(50),
+    email VARCHAR(100),
+    phone VARCHAR(15),
+    city VARCHAR(50),
+    admission_date DATE
+);
+
+INSERT INTO students
+(student_id,first_name,last_name,age,gender,department,email,phone,city,admission_date)
+VALUES
+(1,'Atul','Kamble',24,'Male','Computer Science','atul@example.com','9876543210','Pune','2026-05-21'),
+(2,'Ravi','Sharma',22,'Male','Mechanical','ravi@example.com','9876501234','Mumbai','2026-05-20'),
+(3,'Sneha','Patil',23,'Female','Electronics','sneha@example.com','9876512345','Nagpur','2026-05-19')
+ON DUPLICATE KEY UPDATE student_id = student_id;
+```
+```
+CREATE USER 'student'@'172.31.27.63' IDENTIFIED BY 'Password@123';
+GRANT SELECT, INSERT, UPDATE, DELETE ON university.students TO 'student'@'172.31.27.63';
+SHOW GRANTS FOR 'student'@'172.31.27.63';
+SHOW DATABASES;
+USE university;
+SHOW TABLES;
+SELECT * FROM students;
+EXIT;
+```
+```
+nc -zv 172.31.27.63 3306
+mysql -h 172.31.27.63 -u student -p university
+```
+```
+Password@123
+```
+```
+sudo nano db-config.example.php 
+```
 ```
 sudo nano /etc/university-db.php
 ```
@@ -5,13 +92,30 @@ sudo nano /etc/university-db.php
 <?php
 
 return [
-    'host'     => '10.0.2.144',
+    'host'     => '172.31.27.63',
     'user'     => 'student',
     'password' => 'Password@123',
     'database' => 'university',
     'port'     => 3306
 ];
 ```
+```
+sudo systemctl restart apache2
+sudo systemctl restart mysql
+```
+```
+sudo mysql 
+SHOW DATABASES;
+USE university;
+SHOW TABLES;
+SELECT *from students;
+```
+
+
+
+
+
+
 
 
 
