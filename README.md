@@ -1,3 +1,6 @@
+# Student Directory Project - Linux Web & DB Project
+
+Deploy Apache and PHP and MySQL. Add, view, edit and delete student records in the browser App.
 ```
 server | ubuntu | t3.medium | key.pem | SG: ssh, http, https, mysql
 ```
@@ -5,6 +8,33 @@ server | ubuntu | t3.medium | key.pem | SG: ssh, http, https, mysql
 cd Downloads
 chmod 400 "key.pem"
 ssh -i "key.pem" ubuntu@ec2-54-146-241-30.compute-1.amazonaws.com
+```
+```
+flowchart TD
+    PC["Laptop · localhost:8080"] -->|"SSH Tunnel · TCP 22"| NET["Internet"]
+    subgraph VPC["project-vpc · 10.0.0.0/16"]
+        IGW["Internet Gateway · student-igw"]
+        subgraph PUB["Public Subnet · 10.0.1.0/24"]
+            PRT["public-rt · 0.0.0.0/0 → IGW"]
+            subgraph EC2["EC2 · 10.0.1.10 · web-sg"]
+                WEB["Apache + PHP · TCP 80"]
+                DB["MySQL · localhost:3306"]
+                DATA[("university.students")]
+                WEB -->|"Local Connection"| DB
+                DB --> DATA
+            end
+        end
+        IGW -->|"Inbound SSH"| EC2
+        EC2 --> PRT
+        PRT --> IGW
+    end
+    NET <--> IGW
+    classDef publicNode fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef database fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef gateway fill:#fef3c7,stroke:#d97706,color:#78350f
+    class WEB,PRT publicNode
+    class DB,DATA database
+    class IGW gateway
 ```
 ```
 sudo apt update -y
@@ -125,45 +155,9 @@ SELECT *from students;
 
 
 
-# AWS lab • Student directory on two EC2 instances
 
-Deploy Apache and PHP in a **public subnet** and MySQL in a **separate private subnet**. Clone the application directly from [atulkamble/linux-web-db-project](https://github.com/atulkamble/linux-web-db-project), copy the PHP page into Apache's document root, then add, view, edit and delete student records in the browser.
 
-## Architecture diagram
 
-```mermaid
-flowchart TD
-    PC["Laptop · localhost:8080"] -->|"SSH tunnel · TCP 22"| NET["Internet"]
-    subgraph VPC["project-vpc · 10.0.0.0/16"]
-        IGW["Internet Gateway · student-igw"]
-        subgraph PUB["Public subnet · 10.0.1.0/24"]
-            PRT["public-rt · 0.0.0.0/0 → IGW"]
-            WEB["Web EC2 · 10.0.1.10 · Apache + PHP · web-sg"]
-            NAT["Public NAT Gateway · student-nat · Elastic IP"]
-        end
-        subgraph PRIV["Private subnet · 10.0.2.0/24"]
-            DRT["private-rt · 0.0.0.0/0 → NAT"]
-            DB["DB EC2 · 10.0.2.10 · MySQL · db-sg"]
-            DATA[("university.students")]
-        end
-        WEB -->|"VPC local route · TCP 3306"| DB
-        WEB -.->|"SSH · TCP 22"| DB
-        DB --> DATA
-        DB -->|"Outbound updates"| DRT
-        DRT --> NAT
-        NAT --> PRT
-        WEB -->|"Outbound internet"| PRT
-        PRT --> IGW
-        IGW -->|"Inbound SSH"| WEB
-    end
-    NET <--> IGW
-    classDef publicNode fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    classDef privateNode fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef gateway fill:#fef3c7,stroke:#d97706,color:#78350f
-    class WEB,PRT publicNode
-    class DB,DATA,DRT privateNode
-    class NAT,IGW gateway
-```
 
 The database has no public IP. MySQL and SSH access to it are allowed only from the web security group. Both route tables also have the automatic VPC local route (10.0.0.0/16). Route table nodes represent routing decisions, not separate network appliances.
 
