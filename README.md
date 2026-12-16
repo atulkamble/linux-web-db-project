@@ -203,7 +203,6 @@ The test record is removed at the end. The variable @id stores its generated ID 
 | Access denied | Username, password and allowed client IP |
 | Unknown database | Run database/setup.sql |
 | Table does not exist | Confirm university.students exists |
-
 | SSH timeout | Verify web public IP, My IP rule and db-sg SSH rule |
 | apt update fails on DB | Check VPC DNS, private route table and NAT gateway status |
 | HTTP 503 | Run `sudo tail -n 30 /var/log/apache2/error.log` and `sudo -u www-data php -l /etc/university-db.php` on web |
