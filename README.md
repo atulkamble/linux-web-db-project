@@ -305,7 +305,7 @@ On your laptop, open [http://localhost:8080/index.php](http://localhost:8080/ind
 
 ## 8. Test the webpage
 
-Use the website opened in step 7.
+Use the website opened in step 7. Click **Check DB connectivity** to run a live MySQL query against the students table. A successful check confirms connectivity and read access; a failed check shows an error without exposing credentials. If the database was disconnected when the page loaded, reload the page after fixing it to restore CRUD controls.
 
 | CRUD | Action |
 |---|---|
