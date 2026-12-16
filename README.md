@@ -214,6 +214,6 @@ For an existing lab, back up the database and configuration, skip the seed impor
 
 ## Clean up
 
-1. Terminate both lab instances and check for unused EBS volumes.
-2. Delete `student-nat`. Wait for deletion, then release its Elastic IP.
-3. Delete `project-vpc` and its remaining lab networking resources using the VPC console. Remove the lab key pair if unused.
+1. Terminate lab instances and check for unused EBS volumes.
+2. Delete `project-vpc` and its remaining lab networking resources using the VPC console.
+3. Remove the lab key pair if unused.
