@@ -134,10 +134,10 @@ sudo mysql
 
 ### Create the application user
 
-Run in MySQL. Use Student@123 for this temporary classroom lab only. Choose a unique password for real deployments.
+Run in MySQL. Use Password@123 for this temporary classroom lab only. Choose a unique password for real deployments.
 
 ```sql
-CREATE USER 'student'@'10.0.1.10' IDENTIFIED BY 'Student@123';
+CREATE USER 'student'@'10.0.1.10' IDENTIFIED BY 'Password@123';
 GRANT SELECT, INSERT, UPDATE, DELETE ON university.students TO 'student'@'10.0.1.10';
 SHOW DATABASES;
 USE university;
@@ -185,7 +185,7 @@ return [
     'port' => 3306,
     'database' => 'university',
     'user' => 'student',
-    'password' => 'Student@123',
+    'password' => 'Password@123',
 ];
 ```
 
