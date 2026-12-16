@@ -343,7 +343,17 @@ The test record is removed at the end. The variable @id stores its generated ID 
 | Unknown database | Run database/setup.sql |
 | Table does not exist | Confirm university.students exists |
 
-See [Troubleshooting](troubleshoot.md) if needed.
+Additional checks:
+
+| Symptom | Solution |
+|---|---|
+| SSH timeout | Verify web public IP, My IP rule and db-sg SSH rule |
+| apt update fails on DB | Check VPC DNS, private route table and NAT gateway status |
+| HTTP 503 | Run `sudo tail -n 30 /var/log/apache2/error.log` and `sudo -u www-data php -l /etc/university-db.php` on web |
+| Apache welcome page | Open /index.php and keep the SSH tunnel running |
+| Session expired | Reload the page and submit again |
+
+For an existing lab, back up the database and configuration, skip the seed import, use the actual private IPs and create the student account with the grants in step 6. Run `git pull --ff-only` in the existing checkout instead of cloning. Use PHP 8.2+ with mysqli and mbstring. Keep credentials outside the web root and remove any obsolete credential files from it. Rotate previously exposed passwords and keep public HTTP closed.
 
 ## 9. Clean up
 
