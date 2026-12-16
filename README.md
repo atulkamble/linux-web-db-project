@@ -50,6 +50,30 @@ Use one AWS Region throughout. The examples use Mumbai. EC2, storage, public IPv
 
 ## 2. Create gateways and route tables
 
+### Internet Gateway and NAT Gateway chart
+
+| Resource | Internet Gateway (IGW) | NAT Gateway |
+|---|---|---|
+| Name | student-igw | student-nat |
+| VPC | project-vpc | project-vpc |
+| Location | Attached to VPC | public-subnet (10.0.1.0/24) |
+| Connectivity | Internet | Public |
+| Elastic IP | Not required for IGW | Required for this zonal public NAT |
+| Route table | public-rt | private-rt |
+| Destination | 0.0.0.0/0 | 0.0.0.0/0 |
+| Purpose | Internet access for public resources | Outbound internet access for private DB |
+
+```mermaid
+flowchart LR
+    DB["DB server · private subnet"] -->|"private-rt: default route"| NAT["Public NAT gateway · public subnet"]
+    NAT -->|"public-rt: default route"| IGW["Internet gateway"]
+    WEB["Web server · public subnet"] -->|"public-rt: default route"| IGW
+    IGW --> NET["Internet"]
+    WEB -->|"VPC local route · TCP 3306"| DB
+```
+
+The NAT gateway allows outbound package downloads and return traffic; it does not allow unsolicited inbound internet connections to the database. MySQL traffic between the two EC2 instances uses the VPC local route, not either gateway.
+
 ### Route table examples
 
 | Route table | Associate only with | Destination | Target |
