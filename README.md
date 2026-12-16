@@ -1,4 +1,6 @@
-### server | ubuntu | t3.medium | key.pem | SG: ssh, http, https, mysql
+```
+server | ubuntu | t3.medium | key.pem | SG: ssh, http, https, mysql
+```
 ```
 cd Downloads
 chmod 400 "key.pem"
