@@ -150,19 +150,25 @@ Run exit to return to your laptop.
 
 ## 7. Web server
 
-Connect from your laptop and keep the SSH session open:
+Connect from your laptop (replace WEB_PUBLIC_IP):
 
 ```bash
 ssh -i student-lab.pem -L 8080:127.0.0.1:80 ubuntu@WEB_PUBLIC_IP
 ```
 
-### Install Apache and PHP
+Keep this SSH session open. Run the following commands on the web server.
 
-Run on the web server:
+### Install Apache and PHP
 
 ```bash
 sudo apt update
-sudo apt install -y apache2 php libapache2-mod-php php-mysql php-mbstring mysql-client git
+sudo apt install -y apache2 libapache2-mod-php php-mysql php-mbstring mysql-client git
+sudo systemctl enable --now apache2
+```
+
+### Download and deploy the PHP app
+
+```bash
 git clone https://github.com/atulkamble/linux-web-db-project.git
 cd linux-web-db-project
 sudo cp web/index.php /var/www/html/index.php
@@ -170,24 +176,15 @@ sudo install -o root -g www-data -m 640 web/db-config.example.php /etc/universit
 sudo nano /etc/university-db.php
 ```
 
-### Configure database connectivity
-
-Replace the password placeholder with your database password. Escape apostrophes and backslashes in the PHP string if needed.
+Replace the password placeholder with your MySQL user password. Save with Ctrl+O, Enter, Ctrl+X. Escape apostrophes and backslashes in the PHP password string if needed.
 
 ```bash
-sudo systemctl enable --now apache2
 sudo systemctl restart apache2
-mysql -h 10.0.2.10 -u student_app -p university
 ```
 
-### Verify the database connection
+### Open the website
 
-Enter your password and run:
-
-```sql
-SELECT * FROM students;
-EXIT;
-```
+On your laptop, open [http://localhost:8080/index.php](http://localhost:8080/index.php).
 
 ## 8. Test the webpage
 
