@@ -137,8 +137,8 @@ sudo mysql
 Run in MySQL. Use Student@123 for this temporary classroom lab only. Choose a unique password for real deployments.
 
 ```sql
-CREATE USER 'student_app'@'10.0.1.10' IDENTIFIED BY 'Student@123';
-GRANT SELECT, INSERT, UPDATE, DELETE ON university.students TO 'student_app'@'10.0.1.10';
+CREATE USER 'student'@'10.0.1.10' IDENTIFIED BY 'Student@123';
+GRANT SELECT, INSERT, UPDATE, DELETE ON university.students TO 'student'@'10.0.1.10';
 SHOW DATABASES;
 USE university;
 SHOW TABLES;
@@ -184,7 +184,7 @@ return [
     'host' => '10.0.2.10',
     'port' => 3306,
     'database' => 'university',
-    'user' => 'student_app',
+    'user' => 'student',
     'password' => 'Student@123',
 ];
 ```
@@ -217,7 +217,7 @@ Expected result: the initial table contains three sample students. Add one stude
 Run on the web server:
 
 ```bash
-mysql -h 10.0.2.10 -u student_app -p university
+mysql -h 10.0.2.10 -u student -p university
 ```
 
 Run each SQL command in order:
