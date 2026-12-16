@@ -147,7 +147,8 @@ td button { color: #b91c1c; background: #fef2f2; padding: 7px 10px; }
 [role=alert], [role=status] { padding: 14px; border-radius: 10px; }
 [role=alert] { color: #991b1b; background: #fee2e2; }
 [role=status] { color: #065f46; background: #d1fae5; }
-footer { text-align: center; color: #64748b; font-size: 12px; padding: 12px; }
+footer { display:flex; align-items:center; justify-content:center; gap:8px 24px; flex-wrap:wrap; text-align:center; color:#64748b; font-size:12px; padding:12px; }
+footer a { font-size:12px; margin:0; overflow-wrap:anywhere; }
 @media(max-width:600px) { main { padding: 16px 12px; } section,.hero { padding: 18px; } }
 .hero { background: linear-gradient(125deg,#10213c,#174e63); }
 .health-panel { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:18px 24px; margin-top:20px; background:white; border:1px solid #e2e8f0; border-radius:16px; }
@@ -209,7 +210,10 @@ $type = ['age'=>'number','email'=>'email','phone'=>'tel','admission_date'=>'date
 </tbody></table></div>
 <?php if (!$rows): ?><?= $connected ? 'No students yet. Add the first student above.' : 'Student records unavailable.' ?><?php endif ?>
 </section>
-<footer>University Student Management · PHP &amp; MySQL</footer>
+<footer>
+<span>University Student Management · PHP &amp; MySQL</span>
+<span class="source-link">Source code: <a href="https://github.com/atulkamble/linux-web-db-project" target="_blank" rel="noopener noreferrer">github.com/atulkamble/linux-web-db-project</a></span>
+</footer>
 </main>
 <script>
 const check = document.getElementById('db-check');
