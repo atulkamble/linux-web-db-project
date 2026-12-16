@@ -134,10 +134,10 @@ sudo mysql
 
 ### Create the application user
 
-Run in MySQL. Replace YOUR_LAB_PASSWORD with your own strong password.
+Run in MySQL. Use Student@123 for this temporary classroom lab only. Choose a unique password for real deployments.
 
 ```sql
-CREATE USER 'student_app'@'10.0.1.10' IDENTIFIED BY 'YOUR_LAB_PASSWORD';
+CREATE USER 'student_app'@'10.0.1.10' IDENTIFIED BY 'Student@123';
 GRANT SELECT, INSERT, UPDATE, DELETE ON university.students TO 'student_app'@'10.0.1.10';
 SHOW DATABASES;
 USE university;
@@ -176,7 +176,7 @@ sudo install -o root -g www-data -m 640 web/db-config.example.php /etc/universit
 sudo nano /etc/university-db.php
 ```
 
-Use this exact PHP configuration (replace only the password for the example IPs):
+Use this exact PHP configuration (for the example IPs and temporary lab password):
 
 ```php
 <?php
@@ -185,11 +185,11 @@ return [
     'port' => 3306,
     'database' => 'university',
     'user' => 'student_app',
-    'password' => 'YOUR_LAB_PASSWORD',
+    'password' => 'Student@123',
 ];
 ```
 
-Replace the password placeholder with your MySQL user password. Save with Ctrl+O, Enter, Ctrl+X. Escape apostrophes and backslashes in the PHP password string if needed.
+The sample configuration already matches the classroom MySQL password. Change both settings if using a different password. Save with Ctrl+O, Enter, Ctrl+X. Escape apostrophes and backslashes in the PHP password string if needed.
 
 ```bash
 sudo systemctl restart apache2
