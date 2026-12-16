@@ -5,5 +5,5 @@ return [
     'port' => 3306,
     'database' => 'university',
     'user' => 'student',
-    'password' => 'Student@123',
+    'password' => 'Password@123',
 ];
