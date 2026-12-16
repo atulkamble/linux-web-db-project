@@ -9,7 +9,6 @@ cd Downloads
 chmod 400 "key.pem"
 ssh -i "key.pem" ubuntu@ec2-54-146-241-30.compute-1.amazonaws.com
 ```
-```
 flowchart TD
     PC["Laptop · localhost:8080"] -->|"SSH Tunnel · TCP 22"| NET["Internet"]
     subgraph VPC["project-vpc · 10.0.0.0/16"]
@@ -35,7 +34,7 @@ flowchart TD
     class WEB,PRT publicNode
     class DB,DATA database
     class IGW gateway
-```
+
 ```
 sudo apt update -y
 sudo apt list --upgradable
