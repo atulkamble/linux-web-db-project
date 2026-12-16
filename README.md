@@ -2,23 +2,43 @@
 
 Deploy Apache and PHP in a **public subnet** and MySQL in a **separate private subnet**. Use the web page to add, view, edit and delete sample students.
 
+## Architecture diagram
+
 ```mermaid
 flowchart TD
-    PC["Laptop · localhost:8080"] -->|SSH tunnel · 22| IGW[Internet gateway]
+    PC["Laptop · localhost:8080"] -->|"SSH tunnel · TCP 22"| NET["Internet"]
     subgraph VPC["project-vpc · 10.0.0.0/16"]
-        subgraph Public["public-subnet · 10.0.1.0/24"]
-            WEB["Web server · 10.0.1.10"]
-            NAT[Public NAT gateway]
+        IGW["Internet Gateway · student-igw"]
+        subgraph PUB["Public subnet · 10.0.1.0/24"]
+            PRT["public-rt · 0.0.0.0/0 → IGW"]
+            WEB["Web EC2 · 10.0.1.10 · Apache + PHP · web-sg"]
+            NAT["Public NAT Gateway · student-nat · Elastic IP"]
         end
-        subgraph Private["private-subnet · 10.0.2.0/24"]
-            DB["Database server · 10.0.2.10"]
+        subgraph PRIV["Private subnet · 10.0.2.0/24"]
+            DRT["private-rt · 0.0.0.0/0 → NAT"]
+            DB["DB EC2 · 10.0.2.10 · MySQL · db-sg"]
+            DATA[("university.students")]
         end
-        WEB -->|MySQL 3306 and SSH 22| DB
-        DB -->|Outbound downloads| NAT
+        WEB -->|"VPC local route · TCP 3306"| DB
+        WEB -.->|"SSH · TCP 22"| DB
+        DB --> DATA
+        DB -->|"Outbound updates"| DRT
+        DRT --> NAT
+        NAT --> PRT
+        WEB -->|"Outbound internet"| PRT
+        PRT --> IGW
+        IGW -->|"Inbound SSH"| WEB
     end
-    IGW --> WEB
-    NAT --> IGW
+    NET <--> IGW
+    classDef publicNode fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef privateNode fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef gateway fill:#fef3c7,stroke:#d97706,color:#78350f
+    class WEB,PRT publicNode
+    class DB,DATA,DRT privateNode
+    class NAT,IGW gateway
 ```
+
+The database has no public IP. MySQL and SSH access to it are allowed only from the web security group. Both route tables also have the automatic VPC local route (10.0.0.0/16). Route table nodes represent routing decisions, not separate network appliances.
 
 Use one AWS Region throughout. The examples use Mumbai. EC2, storage, public IPv4 and NAT can incur charges. Follow step 9 when finished.
 
