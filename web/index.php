@@ -33,6 +33,7 @@ try {
     $id = filter_var($post ? ($_POST['id'] ?? '') : ($_GET['edit'] ?? 0), FILTER_VALIDATE_INT);
     $action = $post ? ($_POST['action'] ?? '') : 'view';
     if ($id === false || $id < 0 || ($id === 0 && $action === 'delete')) {
+        $id = 0;
         throw new InvalidArgumentException('Invalid student ID.');
     }
     if ($id) {
@@ -133,8 +134,8 @@ footer { text-align: center; color: #64748b; font-size: 12px; padding: 12px; }
 </style>
 <main>
 <header class="hero">
-<div><small>University · Student management</small><h1>Student Directory</h1><div>Manage student records in one place.</div></div>
-<div class="count"><strong><?= count($rows) ?></strong>Total students</div>
+<div><small class="eyebrow">University · Student management</small><h1>Student Directory</h1><p>Manage student records in one place.</p></div>
+<div class="stat"><strong><?= count($rows) ?></strong>Total students</div>
 </header>
 <?php if ($message): ?><p role="status"><?= h($message) ?></p><?php endif ?>
 <?php if ($error): ?><p role="alert"><?= h($error) ?></p><?php endif ?>
@@ -179,6 +180,5 @@ $type = ['age'=>'number','email'=>'email','phone'=>'tel','admission_date'=>'date
 <?php if (!$rows): ?>No students yet. Add the first student above.<?php endif ?>
 </section>
 <footer>University Student Management · PHP &amp; MySQL</footer>
-<footer>Student Management System &middot; PHP + MySQL</footer>
 </main>
 </html>
