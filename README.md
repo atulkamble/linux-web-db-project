@@ -1,6 +1,6 @@
 # AWS lab • Student directory on two EC2 instances
 
-Deploy Apache and PHP in a **public subnet** and MySQL in a **separate private subnet**. Use the web page to add, view, edit and delete sample students.
+Deploy Apache and PHP in a **public subnet** and MySQL in a **separate private subnet**. Clone the application directly from [atulkamble/linux-web-db-project](https://github.com/atulkamble/linux-web-db-project), copy the PHP page into Apache's document root, then add, view, edit and delete student records in the browser.
 
 ## Architecture diagram
 
@@ -207,11 +207,14 @@ sudo ss -lntp | grep 3306
 
 Expected: MySQL listens on `10.0.2.10:3306`.
 
-### Create database and table
+### Clone project source from GitHub on the database server
+
+The database server downloads **only the SQL setup** from the same GitHub project:
 
 ```bash
 git clone https://github.com/atulkamble/linux-web-db-project.git
 cd linux-web-db-project
+ls database/setup.sql
 sudo mysql < database/setup.sql
 sudo mysql
 ```
@@ -267,11 +270,22 @@ EXIT;
 
 Expected: TCP connection succeeds and three sample records appear on a fresh installation.
 
-### Download and deploy the PHP app
+### Clone project source from GitHub on the web server
+
+Run these commands **on the web EC2 instance**, not your laptop. Clone the exact project and confirm its PHP files:
 
 ```bash
+cd ~
 git clone https://github.com/atulkamble/linux-web-db-project.git
 cd linux-web-db-project
+ls -l web/
+```
+
+### Deploy GitHub PHP code to Apache
+
+Apache serves files from `/var/www/html/`, **not** automatically from the Git clone. Copy `web/index.php` from the cloned repository and install the database configuration outside the public document root:
+
+```bash
 sudo cp web/index.php /var/www/html/index.php
 sudo install -o root -g www-data -m 640 web/db-config.example.php /etc/university-db.php
 sudo nano /etc/university-db.php
@@ -299,9 +313,29 @@ sudo systemctl restart apache2
 sudo systemctl status apache2 --no-pager
 ```
 
-### Open the website
+### Open the deployed GitHub webpage
 
-On your laptop, open [http://localhost:8080/index.php](http://localhost:8080/index.php).
+Keep the SSH tunnel from the start of step 7 running. On **your laptop**, open:
+
+**[http://localhost:8080/index.php](http://localhost:8080/index.php)**
+
+You should see **Student Directory**, the **Check DB connectivity** button, the student CRUD form and table, and a visible **Source code** link to [github.com/atulkamble/linux-web-db-project](https://github.com/atulkamble/linux-web-db-project) in the footer.
+
+The SSH tunnel is necessary because public HTTP port 80 is intentionally closed. This URL works only while connected to the web EC2 instance. To serve the app publicly, first add authentication and HTTPS; do not simply open HTTP for an unauthenticated CRUD page.
+
+### Update the webpage after later GitHub changes
+
+Run on the **web EC2 instance** whenever `web/index.php` changes in GitHub:
+
+```bash
+cd ~/linux-web-db-project
+git pull --ff-only
+sudo cp web/index.php /var/www/html/index.php
+sudo php -l /var/www/html/index.php
+sudo systemctl reload apache2
+```
+
+Refresh [http://localhost:8080/index.php](http://localhost:8080/index.php) in the laptop browser. `git pull` alone will not update the served Apache copy.
 
 ## 8. Test the webpage
 
@@ -363,7 +397,8 @@ The test record is removed at the end. The variable @id stores its generated ID 
 | SSH timeout | Verify web public IP, My IP rule and db-sg SSH rule |
 | apt update fails on DB | Check VPC DNS, private route table and NAT gateway status |
 | HTTP 503 | Run `sudo tail -n 30 /var/log/apache2/error.log` and `sudo -u www-data php -l /etc/university-db.php` on web |
-| Apache welcome page | Open /index.php and keep the SSH tunnel running |
+| Apache welcome page | Check that `web/index.php` was copied to `/var/www/html/index.php`, then open `/index.php` using the SSH tunnel |
+| GitHub changes not visible | Run `git pull --ff-only` and copy `web/index.php` into Apache's document root again |
 | Session expired | Reload the page and submit again |
 
 For an existing lab, back up the database and configuration, skip the seed import, use the actual private IPs and create the student account with the grants in step 6. Run `git pull --ff-only` in the existing checkout instead of cloning. Use PHP 8.2+ with mysqli and mbstring. Keep credentials outside the web root and remove any obsolete credential files from it. Rotate previously exposed passwords and keep public HTTP closed.
