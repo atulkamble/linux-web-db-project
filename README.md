@@ -1,3 +1,24 @@
+```
+sudo nano /etc/university-db.php
+```
+```
+<?php
+
+return [
+    'host'     => '10.0.2.144',
+    'user'     => 'student',
+    'password' => 'Password@123',
+    'database' => 'university',
+    'port'     => 3306
+];
+```
+
+
+
+
+
+
+
 # AWS lab • Student directory on two EC2 instances
 
 Deploy Apache and PHP in a **public subnet** and MySQL in a **separate private subnet**. Clone the application directly from [atulkamble/linux-web-db-project](https://github.com/atulkamble/linux-web-db-project), copy the PHP page into Apache's document root, then add, view, edit and delete student records in the browser.
