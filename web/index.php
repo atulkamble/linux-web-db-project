@@ -19,12 +19,30 @@ $error = '';
 $id = 0;
 $data = [];
 $rows = [];
+// Read-only health check, using the same credentials as the application.
+if (isset($_GET['health'])) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    try {
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        $config = require '/etc/university-db.php';
+        $db = new mysqli($config['host'], $config['user'], $config['password'], $config['database'], $config['port']);
+        $db->query('SELECT student_id FROM students LIMIT 1');
+        echo json_encode(['ok' => true, 'message' => 'MySQL connected. Students table accessible.']);
+    } catch (Throwable $e) {
+        http_response_code(503);
+        echo json_encode(['ok' => false, 'message' => 'Database unavailable. Check network and configuration.']);
+    }
+    exit;
+}
+$connected = false;
 try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
     $config = require '/etc/university-db.php';
     $db = new mysqli($config['host'], $config['user'], $config['password'], $config['database'] ?? 'university', $config['port'] ?? 3306);
     $db->set_charset('utf8mb4');
     $rows = $db->query('SELECT * FROM students ORDER BY student_id')->fetch_all(MYSQLI_ASSOC);
+    $connected = true;
     $post = $_SERVER['REQUEST_METHOD'] === 'POST';
     if ($post && (!is_string($_POST['token'] ?? null) || !hash_equals($token, $_POST['token']))) {
         http_response_code(403);
@@ -89,7 +107,7 @@ try {
 } catch (Throwable $e) {
     error_log('Student directory: ' . get_class($e) . ' code ' . $e->getCode());
     http_response_code(503);
-    exit('Directory unavailable. Check the Apache error log and database settings.');
+    $error = 'Directory unavailable. Check the Apache error log and database settings.';
 }
 ?>
 <!doctype html>
@@ -131,12 +149,24 @@ td button { color: #b91c1c; background: #fef2f2; padding: 7px 10px; }
 [role=status] { color: #065f46; background: #d1fae5; }
 footer { text-align: center; color: #64748b; font-size: 12px; padding: 12px; }
 @media(max-width:600px) { main { padding: 16px 12px; } section,.hero { padding: 18px; } }
+.hero { background: linear-gradient(125deg,#10213c,#174e63); }
+.health-panel { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:18px 24px; margin-top:20px; background:white; border:1px solid #e2e8f0; border-radius:16px; }
+.health-label { font-size:11px; font-weight:700; letter-spacing:1.4px; color:#64748b; }
+#db-status { margin:6px 0 0; font-weight:600; padding:0; background:none; color:#334155; }
+#db-status[data-state="ok"] { color:#047857; }
+#db-status[data-state="error"] { color:#b91c1c; }
+button:disabled { opacity:.55; cursor:not-allowed; }
 </style>
 <main>
 <header class="hero">
 <div><small class="eyebrow">University · Student management</small><h1>Student Directory</h1><p>Manage student records in one place.</p></div>
-<div class="stat"><strong><?= count($rows) ?></strong>Total students</div>
+<div class="stat"><strong><?= $connected ? count($rows) : '—' ?></strong>Total students</div>
 </header>
+<div class="health-panel">
+<div><span class="health-label">DATABASE CONNECTIVITY</span>
+<p id="db-status" role="status" aria-live="polite"><?= $connected ? 'Connected · MySQL' : 'Disconnected · MySQL' ?></p></div>
+<button type="button" id="db-check">Check DB connectivity</button>
+</div>
 <?php if ($message): ?><p role="status"><?= h($message) ?></p><?php endif ?>
 <?php if ($error): ?><p role="alert"><?= h($error) ?></p><?php endif ?>
 <section>
@@ -153,7 +183,7 @@ $type = ['age'=>'number','email'=>'email','phone'=>'tel','admission_date'=>'date
     <?= $key === 'age' ? 'min="1" max="120"' : '' ?> value="<?= h($data[$key] ?? '') ?>"></label>
 <?php endforeach ?>
 </div>
-<button name="action" value="save"><?= $id ? 'Save changes' : 'Add student' ?></button>
+<button name="action" value="save" <?= $connected ? '' : 'disabled' ?>><?= $id ? 'Save changes' : 'Add student' ?></button>
 <a href="index.php"><?= $id ? 'Cancel' : 'Clear' ?></a>
 </form>
 </section>
@@ -177,8 +207,29 @@ $type = ['age'=>'number','email'=>'email','phone'=>'tel','admission_date'=>'date
 </tr>
 <?php endforeach ?>
 </tbody></table></div>
-<?php if (!$rows): ?>No students yet. Add the first student above.<?php endif ?>
+<?php if (!$rows): ?><?= $connected ? 'No students yet. Add the first student above.' : 'Student records unavailable.' ?><?php endif ?>
 </section>
 <footer>University Student Management · PHP &amp; MySQL</footer>
 </main>
+<script>
+const check = document.getElementById('db-check');
+const status = document.getElementById('db-status');
+status.dataset.state = <?= json_encode($connected ? 'ok' : 'error') ?>;
+check.addEventListener('click', async () => {
+    check.disabled = true;
+    status.dataset.state = '';
+    status.textContent = 'Checking database…';
+    try {
+        const response = await fetch('index.php?health=1', {cache:'no-store', signal:AbortSignal.timeout(10000)});
+        const result = await response.json();
+        status.dataset.state = response.ok && result.ok ? 'ok' : 'error';
+        status.textContent = result.message;
+    } catch {
+        status.dataset.state = 'error';
+        status.textContent = 'Check failed or timed out. Try again.';
+    } finally {
+        check.disabled = false;
+    }
+});
+</script>
 </html>
