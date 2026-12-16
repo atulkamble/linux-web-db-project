@@ -79,7 +79,7 @@ Open **EC2 → Security Groups → Create security group**. Select `project-vpc`
 | db-sg | SSH | 22 | Custom → web-sg ID |
 | db-sg | MySQL/Aurora | 3306 | Custom → web-sg ID |
 
-Keep default outbound access (all traffic to `0.0.0.0/0`) on both groups. Leave inbound HTTP closed. The page has no login, so use the SSH tunnel in step 7.
+Keep default outbound access (all traffic to `0.0.0.0/0`) on both groups. Keep the default network ACL. Never allow MySQL port 3306 from the entire internet. Leave inbound HTTP closed. The page has no login, so use the SSH tunnel in step 7.
 
 ## 4. Launch two EC2 instances
 
@@ -113,10 +113,28 @@ Run the following commands **on the database EC2 instance after SSH login**.
 sudo apt update
 sudo apt install -y mysql-server git
 sudo systemctl enable --now mysql
-sudo nano /etc/mysql/mysql.conf.d/mysqld.cnf
 ```
 
-### Configure remote database access
+### Check Ubuntu firewall
+
+```bash
+sudo ufw status
+```
+
+If inactive, skip the next commands. If active, allow SSH and MySQL only from the web server:
+
+```bash
+sudo ufw allow from 10.0.1.10 to any port 22 proto tcp
+sudo ufw allow from 10.0.1.10 to any port 3306 proto tcp
+sudo ufw reload
+sudo ufw status
+```
+
+### Configure MySQL bind address
+
+```bash
+sudo nano /etc/mysql/mysql.conf.d/mysqld.cnf
+```
 
 Change the existing bind-address line to:
 
@@ -126,6 +144,14 @@ bind-address = 10.0.2.10
 
 ```bash
 sudo systemctl restart mysql
+sudo ss -lntp | grep 3306
+```
+
+Expected: MySQL listens on `10.0.2.10:3306`.
+
+### Create database and table
+
+```bash
 git clone https://github.com/atulkamble/linux-web-db-project.git
 cd linux-web-db-project
 sudo mysql < database/setup.sql
@@ -139,6 +165,7 @@ Run in MySQL. Use Password@123 for this temporary classroom lab only. Choose a u
 ```sql
 CREATE USER 'student'@'10.0.1.10' IDENTIFIED BY 'Password@123';
 GRANT SELECT, INSERT, UPDATE, DELETE ON university.students TO 'student'@'10.0.1.10';
+SHOW GRANTS FOR 'student'@'10.0.1.10';
 SHOW DATABASES;
 USE university;
 SHOW TABLES;
@@ -162,9 +189,25 @@ Keep this SSH session open. Run the following commands on the web server.
 
 ```bash
 sudo apt update
-sudo apt install -y apache2 libapache2-mod-php php-mysql php-mbstring mysql-client git
+sudo apt install -y apache2 libapache2-mod-php php-mysql php-mbstring mysql-client netcat-openbsd git
 sudo systemctl enable --now apache2
 ```
+
+### Test MySQL connectivity
+
+```bash
+nc -zv 10.0.2.10 3306
+mysql -h 10.0.2.10 -u student -p university
+```
+
+Enter Password@123. Run:
+
+```sql
+SELECT * FROM students;
+EXIT;
+```
+
+Expected: TCP connection succeeds and three sample records appear on a fresh installation.
 
 ### Download and deploy the PHP app
 
@@ -245,6 +288,16 @@ EXIT;
 ```
 
 The test record is removed at the end. The variable @id stores its generated ID so existing students are not modified. The SQL table allows optional fields; the webpage requires all fields when adding a student.
+
+### Common connection errors
+
+| Error | Check |
+|---|---|
+| Connection timed out | Security groups, UFW, network ACL and VPC routes |
+| Connection refused | MySQL service and bind address |
+| Access denied | Username, password and allowed client IP |
+| Unknown database | Run database/setup.sql |
+| Table does not exist | Confirm university.students exists |
 
 See [Troubleshooting](troubleshoot.md) if needed.
 
