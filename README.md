@@ -176,6 +176,19 @@ sudo install -o root -g www-data -m 640 web/db-config.example.php /etc/universit
 sudo nano /etc/university-db.php
 ```
 
+Use this exact PHP configuration (replace only the password for the example IPs):
+
+```php
+<?php
+return [
+    'host' => '10.0.2.10',
+    'port' => 3306,
+    'database' => 'university',
+    'user' => 'student_app',
+    'password' => 'YOUR_LAB_PASSWORD',
+];
+```
+
 Replace the password placeholder with your MySQL user password. Save with Ctrl+O, Enter, Ctrl+X. Escape apostrophes and backslashes in the PHP password string if needed.
 
 ```bash
