@@ -200,18 +200,18 @@ SET @id = LAST_INSERT_ID();
 SELECT * FROM students;
 
 -- Read: Display the newly inserted student
-SELECT * FROM students WHERE student_id = @id;
+SELECT * FROM students WHERE student_id = 1;
 
 -- Update: Modify student details
 UPDATE students
 SET city = 'Mumbai', age = 26, department = 'Information Technology'
-WHERE student_id = @id;
+WHERE student_id = 1;
 
 -- Verify updated student details
-SELECT * FROM students WHERE student_id = @id;
+SELECT * FROM students WHERE student_id = 1;
 
 -- Delete: Remove the demo student
-DELETE FROM students WHERE student_id = @id;
+DELETE FROM students WHERE student_id = 3;
 
 -- Verify remaining student records
 SELECT * FROM students;
