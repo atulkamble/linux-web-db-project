@@ -181,25 +181,42 @@ Expected result: the initial table contains three sample students. Add one stude
 
 Run each SQL command in order:
 
-```sql
--- Create
-INSERT INTO students (first_name, last_name, city)
-VALUES ('Demo', 'Student', 'Pune');
+```sqlUSE university;
 
+-- Create: Insert a new student
+INSERT INTO students (
+    first_name, last_name, age, gender, department,
+    email, phone, city, admission_date
+)
+VALUES (
+    'Demo', 'Student', 25, 'Male', 'Computer Science',
+    'demo@example.com', '9876543219', 'Pune', '2026-12-17'
+);
+
+-- Store the newly inserted student ID
 SET @id = LAST_INSERT_ID();
 
--- Read
+-- Read: Display all students
 SELECT * FROM students;
 
--- Update
-UPDATE students SET city = 'Mumbai' WHERE student_id = @id;
-
+-- Read: Display the newly inserted student
 SELECT * FROM students WHERE student_id = @id;
 
--- Delete
+-- Update: Modify student details
+UPDATE students
+SET city = 'Mumbai', age = 26, department = 'Information Technology'
+WHERE student_id = @id;
+
+-- Verify updated student details
+SELECT * FROM students WHERE student_id = @id;
+
+-- Delete: Remove the demo student
 DELETE FROM students WHERE student_id = @id;
 
+-- Verify remaining student records
 SELECT * FROM students;
+
+-- Exit MySQL
 EXIT;
 ```
 
