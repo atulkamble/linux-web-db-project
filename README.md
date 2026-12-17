@@ -74,8 +74,13 @@ sudo ss -lntp | grep 3306
 sudo mysql
 ```
 ```
+SHOW DATABASES;
+
 CREATE DATABASE IF NOT EXISTS university CHARACTER SET utf8mb4;
+
 USE university;
+
+SHOW TABLES;
 
 CREATE TABLE IF NOT EXISTS students (
     student_id INT PRIMARY KEY AUTO_INCREMENT,
@@ -90,6 +95,10 @@ CREATE TABLE IF NOT EXISTS students (
     admission_date DATE
 );
 
+SHOW TABLES;
+
+SELECT *from students;
+
 INSERT INTO students
 (student_id,first_name,last_name,age,gender,department,email,phone,city,admission_date)
 VALUES
@@ -97,6 +106,8 @@ VALUES
 (2,'Ravi','Sharma',22,'Male','Mechanical','ravi@example.com','9876501234','Mumbai','2026-05-20'),
 (3,'Sneha','Patil',23,'Female','Electronics','sneha@example.com','9876512345','Nagpur','2026-05-19')
 ON DUPLICATE KEY UPDATE student_id = student_id;
+
+SELECT *from students;
 ```
 ```
 CREATE USER 'student'@'172.31.27.63' IDENTIFIED BY 'Password@123';
